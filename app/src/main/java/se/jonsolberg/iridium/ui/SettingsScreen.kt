@@ -132,6 +132,7 @@ fun SettingsScreen(vm: IridiumViewModel) {
             }
             Hint("Must match the channel set on the Iridium (factory default is 1).")
             SwitchRow("Number presets from 1 (instead of 0)", vm.oneBased, vm::updateOneBased)
+            SwitchRow("Keep the screen on while connected", vm.keepScreenOn, vm::updateKeepScreenOn)
             SwitchRow("Follow the pedal's knobs and switches", vm.followPedal, vm::updateFollowPedal)
             Hint(
                 "For this the pedal's MIDI Output must be ON (green), it is OFF by default: unplug USB, " +

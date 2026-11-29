@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Any USB device with a MIDI streaming interface (audio class 1, subclass 3), like the Iridium.
+         Android asks once per device whether Iridium Control should open; tick "Always" for the Iridium. -->
+    <usb-device class="1" subclass="3" />
+</resources>

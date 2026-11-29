@@ -66,6 +66,9 @@ class IridiumViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var followPedal by mutableStateOf(prefs.getBoolean("followPedal", true))
         private set
+    /** Keep the phone screen on while a pedal is connected. */
+    var keepScreenOn by mutableStateOf(prefs.getBoolean("keepScreenOn", true))
+        private set
     var logOutgoing by mutableStateOf(false)
 
     private var lastDevice: String? = prefs.getString("lastDevice", null)
@@ -335,6 +338,7 @@ class IridiumViewModel(app: Application) : AndroidViewModel(app) {
             .put("saveViaProgramChange", saveViaProgramChange)
             .put("favHoldMs", favHoldMs)
             .put("followPedal", followPedal)
+            .put("keepScreenOn", keepScreenOn)
         return PresetStore.backupJson(presets, favorite, settings)
     }
 
@@ -353,6 +357,7 @@ class IridiumViewModel(app: Application) : AndroidViewModel(app) {
             if (st.has("saveViaProgramChange")) updateSaveViaPc(st.getBoolean("saveViaProgramChange"))
             if (st.has("favHoldMs")) updateFavHold(st.getInt("favHoldMs"))
             if (st.has("followPedal")) updateFollowPedal(st.getBoolean("followPedal"))
+            if (st.has("keepScreenOn")) updateKeepScreenOn(st.getBoolean("keepScreenOn"))
         }
         presets[current].sound?.let { sound = it }
         return presets.count { it.sound != null }
@@ -492,6 +497,11 @@ class IridiumViewModel(app: Application) : AndroidViewModel(app) {
     fun updateFavHold(ms: Int) {
         favHoldMs = ms
         prefs.edit().putInt("favHoldMs", ms).apply()
+    }
+
+    fun updateKeepScreenOn(b: Boolean) {
+        keepScreenOn = b
+        prefs.edit().putBoolean("keepScreenOn", b).apply()
     }
 
     fun updateFollowPedal(b: Boolean) {

@@ -64,6 +64,8 @@ file manager to **install unknown apps** (Android shows a switch for it), then t
   green, then press ON.
 - **Connections**: USB (pedal's USB port via OTG), any class-compliant USB MIDI
   interface, or Bluetooth LE MIDI adapters. Remembers and auto-connects the last device.
+- **Starts by itself**: plugging the Iridium into the phone opens the app (Android asks once;
+  tick *Always*). Optionally keeps the screen on while connected.
 - MIDI monitor and connection test.
 - **About tab** – help, copyright, links and the Ko-fi support link.
 
