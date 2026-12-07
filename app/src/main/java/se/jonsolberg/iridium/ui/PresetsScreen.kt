@@ -1,5 +1,6 @@
 package se.jonsolberg.iridium.ui
 
+import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,16 +86,33 @@ fun PresetsScreen(vm: IridiumViewModel, onOpenPreset: () -> Unit) {
         }.onSuccess { toast("Exported ${numbers.size} presets") }
             .onFailure { toast("Export failed: ${it.message}") }
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
         val start = selected.minOrNull() ?: vm.current
         runCatching {
-            val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
-            vm.importJson(text, start)
+            val files = uris.map { uri -> context.contentResolver.openInputStream(uri)!!.use { it.readBytes() } }
+            vm.importFiles(files, start)
         }.onSuccess {
             toast("Imported $it presets starting at ${vm.displayNumber(start)}")
             selected.clear()
         }.onFailure { toast("Import failed: ${it.message}") }
+    }
+    val syxLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        if (tree == null) return@rememberLauncherForActivityResult
+        val numbers = selected.toList().ifEmpty { vm.presets.filter { it.sound != null }.map { it.number } }
+        runCatching {
+            val dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+            val files = vm.exportSyx(numbers)
+            for ((name, bytes) in files) {
+                val doc = DocumentsContract.createDocument(context.contentResolver, dir, "application/octet-stream", name)
+                    ?: error("could not create $name")
+                context.contentResolver.openOutputStream(doc)!!.use { it.write(bytes) }
+            }
+            files.size
+        }.onSuccess {
+            toast("Exported $it presets for Nixie 2")
+            selected.clear()
+        }.onFailure { toast("Export failed: ${it.message}") }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -132,7 +150,11 @@ fun PresetsScreen(vm: IridiumViewModel, onOpenPreset: () -> Unit) {
                             onClick = { menuOpen = false; exportLauncher.launch("iridium-presets.json") },
                         )
                         DropdownMenuItem(
-                            text = { Text("Import (into ${vm.displayNumber(selected.minOrNull() ?: vm.current)}…)") },
+                            text = { Text(if (selected.isEmpty()) "Export all for Nixie (.syx)…" else "Export selected for Nixie (.syx)…") },
+                            onClick = { menuOpen = false; syxLauncher.launch(null) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Import JSON or Nixie .syx (into ${vm.displayNumber(selected.minOrNull() ?: vm.current)}…)") },
                             onClick = { menuOpen = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                         )
                     }

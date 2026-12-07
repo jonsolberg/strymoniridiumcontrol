@@ -202,9 +202,11 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin:20px 0}
     <div class="desc">Green = stored in the pedal, amber = only here. Click a preset to load it.</div>
     <div class="row" style="margin-top:10px">
       <button id="btnExport">Export backup</button>
-      <label><button id="btnImport">Import</button><input type="file" id="fileImport" accept=".json,application/json" hidden></label>
+      <button id="btnSyx" title="Save the stored presets as .syx files for Strymon Nixie 2">Export for Nixie</button>
+      <label><button id="btnImport">Import</button><input type="file" id="fileImport" accept=".json,application/json,.syx" multiple hidden></label>
     </div>
-    <div class="desc">Backups are the same JSON files as the Android app's <i>Settings → Backup</i>, so you can move presets between them.</div>
+    <div class="desc">Backups are the same JSON files as the Android app's <i>Settings → Backup</i>, so you can move presets between them.
+      <i>Export for Nixie</i> writes one .syx file per preset for Nixie 2 (<i>File → Presets → Import Preset</i>), and Import also reads Nixie's exported .syx files.</div>
   </div>
 
   <div class="card">
@@ -478,17 +480,74 @@ function exportBackup() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   a.download = 'iridium-backup.json'; a.click();
 }
-async function importFile(f) {
+/* Nixie 2 preset files: SysEx header, 7-bit JSON, F7. Knobs are 0-255 there, cab is <amp 1-3><A-C>. */
+const SYX_HEAD = [0xF0, 0x00, 0x01, 0x55, 0x13, 0x03, 0x39, 0x7F, 0x01, 0x06, 0x01];
+const to255 = v => Math.min(255, Math.round(v * 255 / 127)), to127 = v => Math.max(0, Math.min(127, Math.round(v * 127 / 255)));
+const ascii = s => JSON.stringify(s).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const syxName = (n, name) => `${n} ${(name || 'Preset').replace(/[\\/:*?"<>|]/g, ' ').trim() || 'Preset'}.syx`;
+function toSyx(n, name, s) {
+  const json = `{"${n}":{"info":{"product":"Iridium", "name":${ascii(name || '')}, "format":17},\n"state":{"Drive":${to255(s.drive)}, "Level":${to255(s.level)}, ` +
+    `"Bass":${to255(s.bass)}, "Middle":${to255(s.middle)}, "Treble":${to255(s.treble)}, "Room":${to255(s.room)}, "Amp":"${AMPS[s.amp - 1]}", ` +
+    `"Cab":"${((s.cab / 3) | 0) + 1}${'ABC'[s.cab % 3]}", "Reverb":"${ROOMS[s.roomSize - 1].toLowerCase()}", "Bypass":false}}\n}`;
+  return new Uint8Array([...SYX_HEAD, n >> 7, n & 0x7F, 0, 0, ...Array.from(json, c => c.charCodeAt(0)), 0xF7]);
+}
+function fromSyx(bytes) {
+  const out = [];
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 0xF0) continue;
+    let e = i + 1; while (e < bytes.length && bytes[e] !== 0xF7) e++;
+    const b = bytes.subarray(i, e), j = b.indexOf(0x7B); i = e;
+    if (j < 0) continue;
+    try {
+      const root = JSON.parse(new TextDecoder('ascii').decode(b.subarray(j))), key = Object.keys(root)[0], o = root[key], st = o.state || {};
+      if (!o.info || String(o.info.product).toLowerCase() !== 'iridium') continue;
+      const amp = AMPS.indexOf(String(st.Amp).toLowerCase()) + 1 || 1, c = String(st.Cab || '').toUpperCase();
+      const cab = /^[1-3][A-C]$/.test(c) ? (c.charCodeAt(0) - 49) * 3 + c.charCodeAt(1) - 65 : (amp - 1) * 3;
+      const k = v => to127(v == null ? 128 : v);
+      out.push({ n: parseInt(key, 10) || 0, name: o.info.name || '', sound: Object.assign(defSound(), {
+        drive: k(st.Drive), level: k(st.Level), bass: k(st.Bass), middle: k(st.Middle), treble: k(st.Treble), room: k(st.Room),
+        roomSize: ROOMS.findIndex(r => r.toLowerCase() === String(st.Reverb).toLowerCase()) + 1 || 2, amp, cab }) });
+    } catch (e) { /* not an Iridium preset */ }
+  }
+  return out;
+}
+async function exportSyx() {
+  const list = presets.filter(p => p.sound);
+  if (!list.length) return alert('There are no stored presets to export.');
+  const files = list.map(p => [syxName(p.n, p.name), toSyx(p.n, p.name, p.sound)]);
+  if (window.showDirectoryPicker) {
+    let dir; try { dir = await showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { return; }
+    for (const [name, data] of files) { const w = await (await dir.getFileHandle(name, { create: true })).createWritable(); await w.write(data); await w.close(); }
+    return alert(`Saved ${files.length} preset${files.length === 1 ? '' : 's'} for Nixie 2.`);
+  }
+  for (const [name, data] of files) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }));
+    a.download = name; a.click(); await sleep(250);
+  }
+}
+async function importFiles(list) {
+  let k = 0;
+  for (const f of list) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (bytes[0] !== 0xF0) { k += await importFile(f, true); continue; }
+    const found = fromSyx(bytes);
+    if (!found.length) { alert(`${f.name}: no Iridium preset found.`); continue; }
+    found.forEach(p => { if (p.n >= 0 && p.n < PRESETS && p.n !== MANUAL) { presets[p.n] = { n: p.n, name: p.name, sound: p.sound, sync: 'EDITED' }; k++; } });
+  }
+  savePresets(); render(); alert(`Imported ${k} preset${k === 1 ? '' : 's'}.`);
+}
+async function importFile(f, quiet) {
   try {
-    const root = JSON.parse(await f.text()), arr = root.presets || root.data || [];
+    const root = JSON.parse(await f.text()), arr = root.presets || root.patches || root.data || [];
     let k = 0;
     arr.forEach((o, i) => {
       const n = Number.isInteger(o.number) ? o.number : i;
       if (n < 0 || n >= PRESETS || n === MANUAL || !o.midi) return;
       presets[n] = { n, name: o.title || o.name || '', sound: fromMidi(o.midi), sync: o.sync === 'SYNCED' ? 'SYNCED' : 'EDITED' }; k++;
     });
+    if (quiet) return k;
     savePresets(); render(); alert(`Imported ${k} preset${k === 1 ? '' : 's'}.`);
-  } catch (e) { alert('Could not read the file: ' + e.message); }
+  } catch (e) { alert(`Could not read ${f.name}: ` + e.message); return 0; }
 }
 
 /* ---------------------------------------------------------------- drawing */
@@ -528,7 +587,8 @@ $('btnPrev').onclick = () => step(-1); $('btnNext').onclick = () => step(1);
 $('btnStore').onclick = store; $('btnSave').onclick = saveToPedal; $('btnSend').onclick = () => sendAll();
 $('btnExport').onclick = exportBackup;
 $('btnImport').onclick = () => $('fileImport').click();
-$('fileImport').onchange = e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; };
+$('btnSyx').onclick = exportSyx;
+$('fileImport').onchange = e => { if (e.target.files.length) importFiles([...e.target.files]); e.target.value = ''; };
 $('plist').onclick = e => { const r = e.target.closest('.pr'); if (r) select(+r.dataset.n); };
 if (!navigator.requestMIDIAccess) { $('noMidi').classList.add('show'); $('btnConnect').disabled = true; }
 buildKnobs(); render();

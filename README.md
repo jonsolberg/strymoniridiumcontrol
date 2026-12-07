@@ -34,7 +34,8 @@ Demo video: [docs/demo.mp4](docs/demo.mp4)
 
 **[Open the web editor](https://jonsolberg.github.io/strymoniridiumcontrol/)** – the same editor in the browser (Chrome, Edge or
 Opera on a computer, or Chrome on Android) over USB MIDI, with the knobs, live settings and a preset library. Its backups are
-the same JSON files as the app's, so presets move freely between them. The source is in `web/`.
+the same JSON files as the app's, so presets move freely between them, and it reads and writes
+Nixie 2 .syx preset files too. The source is in `web/`.
 
 Builds are signed with the project's release key, so new versions install over old ones and keep your presets.
 Needs Android 8.0 or newer.
@@ -58,6 +59,8 @@ file manager to **install unknown apps** (Android shows a switch for it), then t
   JSON file and restores it again.
 - **Import/export** of selected presets as JSON – also reads files exported by the old
   Iridium Controller app.
+- **Nixie 2 presets (.syx)** – export presets as .syx files that Strymon Nixie 2 imports
+  (File → Presets → Import Preset), and import the .syx files Nixie exports.
 - **Follows the pedal**: turning the real knobs, switches and footswitches moves the ones in
   the app. Needs the pedal's MIDI Output set to ON (green): unplug USB, hold both footswitches
   while connecting power, release when the LEDs stop blinking, turn LEVEL until the ON LED is

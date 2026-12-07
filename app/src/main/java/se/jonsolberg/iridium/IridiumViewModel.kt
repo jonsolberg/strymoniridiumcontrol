@@ -19,6 +19,7 @@ import se.jonsolberg.iridium.midi.MidiController
 import se.jonsolberg.iridium.model.Cc
 import se.jonsolberg.iridium.model.Favorite
 import se.jonsolberg.iridium.model.Iridium
+import se.jonsolberg.iridium.model.NixieSyx
 import se.jonsolberg.iridium.model.PedalSound
 import se.jonsolberg.iridium.model.Preset
 import se.jonsolberg.iridium.model.PresetStore
@@ -366,8 +367,29 @@ class IridiumViewModel(app: Application) : AndroidViewModel(app) {
     fun exportJson(numbers: Collection<Int>): String =
         PresetStore.exportJson(numbers.sorted().map { presets[it] }.filter { it.sound != null })
 
-    fun importJson(text: String, startAt: Int): Int {
-        val items = PresetStore.importJson(text)
+    fun importJson(text: String, startAt: Int): Int = place(PresetStore.importJson(text), startAt)
+
+    /** Nixie 2 .syx files, one per preset, named like Nixie's own exports. */
+    fun exportSyx(numbers: Collection<Int>): List<Pair<String, ByteArray>> =
+        numbers.sorted().map { presets[it] }.filter { it.sound != null }.map { p ->
+            NixieSyx.fileName(p.number, p.name) to NixieSyx.encode(p.number, p.name, p.sound!!)
+        }
+
+    /**
+     * Imports any mix of Nixie .syx files and this app's preset JSON files.
+     * Nixie presets keep their own order (by their slot number); everything lands in a row from [startAt].
+     */
+    fun importFiles(files: List<ByteArray>, startAt: Int): Int {
+        val syx = mutableListOf<Pair<Int, Pair<String, PedalSound>>>()
+        val json = mutableListOf<Pair<String, PedalSound>>()
+        for (bytes in files) {
+            if (NixieSyx.looksLikeSyx(bytes)) syx += NixieSyx.decode(bytes)
+            else json += PresetStore.importJson(bytes.decodeToString())
+        }
+        return place(syx.sortedBy { it.first }.map { it.second } + json, startAt)
+    }
+
+    private fun place(items: List<Pair<String, PedalSound>>, startAt: Int): Int {
         val list = presets.toMutableList()
         var target = startAt
         var count = 0
