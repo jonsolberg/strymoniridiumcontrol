@@ -391,21 +391,43 @@ fun Footswitch(
     }
 }
 
+/**
+ * Footswitch as on the Iridium: a rounded-square chrome bezel, a dark gap and a
+ * rounded-square brushed-silver cap that moves down a little when pressed.
+ */
 private fun DrawScope.drawFootswitch(pressed: Boolean) {
-    val r = size.minDimension / 2
+    val s = size.minDimension
     val c = center
-    drawCircle(Color.Black.copy(alpha = 0.5f), radius = r * 0.98f, center = c + Offset(r * 0.04f, r * 0.08f))
-    // hex nut ring
-    drawCircle(Brush.sweepGradient(chrome, c), radius = r * 0.96f, center = c)
-    drawCircle(Color(0xFF1C1D20), radius = r * 0.78f, center = c)
-    val k = if (pressed) 0.90f else 1f
-    drawCircle(
-        Brush.sweepGradient(listOf(Color(0xFFBFC2C6), Color(0xFFF7F7F7), Color(0xFF7D8085), Color(0xFFEDEDED), Color(0xFFBFC2C6)), c),
-        radius = r * 0.70f * k, center = c,
+    fun rr(side: Float, radius: Float, dy: Float = 0f) = Pair(Offset(c.x - side / 2, c.y - side / 2 + dy), Size(side, side)) to CornerRadius(side * radius)
+
+    // shadow on the enclosure
+    val (sh, shr) = rr(s * 0.94f, 0.30f, s * 0.05f)
+    drawRoundRect(Color.Black.copy(alpha = 0.55f), topLeft = sh.first, size = sh.second, cornerRadius = shr)
+    // chrome bezel
+    val (bz, bzr) = rr(s * 0.92f, 0.30f)
+    drawRoundRect(
+        Brush.linearGradient(listOf(Color(0xFFF4F5F6), Color(0xFF9DA0A5), Color(0xFFE3E4E6), Color(0xFF6E7176)), start = bz.first, end = bz.first + Offset(bz.second.width, bz.second.height)),
+        topLeft = bz.first, size = bz.second, cornerRadius = bzr,
     )
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFFDFDFD), Color(0xFFA9ACB1)), center = c - Offset(r * 0.15f, r * 0.15f), radius = r * 0.6f),
-        radius = r * 0.52f * k, center = c,
+    drawRoundRect(Color.Black.copy(alpha = 0.35f), topLeft = bz.first, size = bz.second, cornerRadius = bzr, style = Stroke(1.2f))
+    // dark gap
+    val (gp, gpr) = rr(s * 0.74f, 0.28f)
+    drawRoundRect(Color(0xFF0E0E10), topLeft = gp.first, size = gp.second, cornerRadius = gpr)
+    // brushed-silver cap
+    val k = if (pressed) 0.93f else 1f
+    val (cp, cpr) = rr(s * 0.64f * k, 0.30f, if (pressed) s * 0.01f else -s * 0.01f)
+    drawRoundRect(
+        Brush.verticalGradient(listOf(Color(0xFFF3F4F5), Color(0xFFCFD1D4), Color(0xFFB2B5B9), Color(0xFF9A9DA2)), startY = cp.first.y, endY = cp.first.y + cp.second.height),
+        topLeft = cp.first, size = cp.second, cornerRadius = cpr,
     )
-    drawCircle(Color.Black.copy(alpha = 0.18f), radius = r * 0.52f * k, center = c, style = Stroke(1.2f))
+    val lines = 14
+    for (i in 1 until lines) {
+        val y = cp.first.y + cp.second.height * i / lines
+        drawLine(Color.White.copy(alpha = 0.10f), Offset(cp.first.x + cp.second.width * 0.12f, y), Offset(cp.first.x + cp.second.width * 0.88f, y), strokeWidth = 0.8f)
+    }
+    drawRoundRect(
+        Brush.radialGradient(listOf(Color.White.copy(alpha = if (pressed) 0.15f else 0.35f), Color.Transparent), center = cp.first + Offset(cp.second.width * 0.4f, cp.second.height * 0.25f), radius = cp.second.width * 0.6f),
+        topLeft = cp.first, size = cp.second, cornerRadius = cpr,
+    )
+    drawRoundRect(Color.Black.copy(alpha = 0.30f), topLeft = cp.first, size = cp.second, cornerRadius = cpr, style = Stroke(1.2f))
 }
