@@ -413,11 +413,11 @@ private fun DrawScope.drawFootswitch(pressed: Boolean) {
         }
         close()
     }
-    drawPath(hex, Brush.sweepGradient(chrome + chrome.first(), center = c))
+    drawPath(hex, Brush.linearGradient(chrome, start = c - Offset(r, r * 0.6f), end = c + Offset(r, r * 0.6f)))
     drawPath(hex, Color.Black.copy(alpha = 0.35f), style = Stroke(1.2f))
 
     // round chrome collar
-    val collar = r * 0.84f
+    val collar = r * 0.88f
     drawCircle(Brush.linearGradient(listOf(Color(0xFFF7F7F8), Color(0xFF9EA1A5), Color(0xFFDDDEE0)), start = c - Offset(collar, collar), end = c + Offset(collar, collar)), collar, c)
     drawCircle(Color.Black.copy(alpha = 0.30f), collar, c, style = Stroke(1.2f))
     // inner bevel ring
@@ -431,7 +431,7 @@ private fun DrawScope.drawFootswitch(pressed: Boolean) {
     val capR = collar * 0.70f
     drawCircle(Color.Black.copy(alpha = 0.35f), capR * 1.05f, capC + Offset(r * 0.02f, -r * 0.03f))
     drawCircle(
-        Brush.linearGradient(listOf(Color(0xFFB4B5B7), Color(0xFF8E8F92), Color(0xFF7C7D80)), start = capC - Offset(capR, capR), end = capC + Offset(capR, capR)),
+        Brush.linearGradient(listOf(Color(0xFFA6A7A9), Color(0xFF8A8B8E), Color(0xFF76777A)), start = capC - Offset(capR, capR), end = capC + Offset(capR, capR)),
         capR, capC,
     )
     drawCircle(Color.White.copy(alpha = if (pressed) 0.10f else 0.22f), capR, capC, style = Stroke(1.4f))
