@@ -174,47 +174,76 @@ private val aluminium = listOf(
 private fun DrawScope.drawKnob(value: Int) {
     val r = size.minDimension / 2f
     val c = center
+    val light = Math.toRadians(-125.0) // light from the upper left
     // soft shadow on the enclosure
     drawCircle(
-        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent), center = c + Offset(0f, r * 0.12f), radius = r * 1.02f),
-        radius = r * 1.02f, center = c + Offset(0f, r * 0.12f),
+        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent), center = c + Offset(0f, r * 0.10f), radius = r * 1.04f),
+        radius = r * 1.04f, center = c + Offset(0f, r * 0.10f),
     )
-    // black skirt with broad flutes, like the Strymon knob
-    val flutes = 9
-    val path = androidx.compose.ui.graphics.Path()
-    val steps = 180
+    // lower part: smooth, round, glossy black base
+    val base = r * 0.97f
+    drawCircle(Brush.radialGradient(listOf(Color(0xFF1C1C1E), Color(0xFF0B0B0C), Color(0xFF030303)), center = c, radius = base), base, c)
+    drawArc(
+        Brush.sweepGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent), center = c),
+        startAngle = 180f, sweepAngle = 110f, useCenter = false,
+        topLeft = c - Offset(base * 0.95f, base * 0.95f), size = Size(base * 1.9f, base * 1.9f), style = Stroke(r * 0.05f, cap = StrokeCap.Round),
+    )
+    drawCircle(Color.White.copy(alpha = 0.08f), base, c, style = Stroke(1f))
+
+    // upper part: eight soft flutes
+    val flutes = 8
+    val top = r * 0.80f
+    val path = Path()
+    val steps = 240
     for (i in 0..steps) {
         val t = i * 2.0 * Math.PI / steps
-        val rr = r * (0.935f + 0.035f * cos(flutes * t).toFloat())
+        val rr = top * (0.955f + 0.045f * cos(flutes * t).toFloat())
         val p = c + Offset((cos(t) * rr).toFloat(), (sin(t) * rr).toFloat())
         if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
     }
     path.close()
-    drawPath(path, Brush.radialGradient(listOf(Color(0xFF2E2E31), Color(0xFF151517), Color(0xFF060607)), center = c - Offset(r * 0.2f, r * 0.3f), radius = r * 1.3f))
-    // flute shading: faint light/dark wedges
+    drawPath(path, Color.Black.copy(alpha = 0.7f), style = Stroke(r * 0.04f))
+    drawPath(path, Brush.radialGradient(listOf(Color(0xFF26262A), Color(0xFF131315), Color(0xFF070708)), center = c - Offset(r * 0.15f, r * 0.25f), radius = top * 1.2f))
+    // glossy highlight on each flute, strongest toward the light
     for (i in 0 until flutes) {
         val a = i * 2.0 * Math.PI / flutes
+        val lit = ((cos(a - light) + 1) / 2).toFloat()
         val ca = cos(a).toFloat(); val sa = sin(a).toFloat()
-        drawLine(Color.White.copy(alpha = 0.05f), c + Offset(ca * r * 0.62f, sa * r * 0.62f), c + Offset(ca * r * 0.93f, sa * r * 0.93f), strokeWidth = r * 0.10f, cap = StrokeCap.Round)
+        drawLine(
+            Color.White.copy(alpha = 0.04f + 0.22f * lit * lit),
+            c + Offset(ca * top * 0.74f, sa * top * 0.74f), c + Offset(ca * top * 0.95f, sa * top * 0.95f),
+            strokeWidth = r * 0.07f, cap = StrokeCap.Round,
+        )
+        val v = a + Math.PI / flutes // valley between two flutes
+        drawLine(
+            Color.Black.copy(alpha = 0.55f),
+            c + Offset(cos(v).toFloat() * top * 0.74f, sin(v).toFloat() * top * 0.74f),
+            c + Offset(cos(v).toFloat() * top * 0.92f, sin(v).toFloat() * top * 0.92f),
+            strokeWidth = r * 0.035f, cap = StrokeCap.Round,
+        )
     }
-    drawPath(path, Color.White.copy(alpha = 0.10f), style = Stroke(1.2f))
-    // white pointer line on the skirt
+    // white pointer line on the fluted part
     val pa = Math.toRadians((120f + 300f * value / 127f).toDouble())
     val pc = cos(pa).toFloat(); val ps = sin(pa).toFloat()
     drawLine(
-        Color(0xFFF7F5F0), c + Offset(pc * r * 0.66f, ps * r * 0.66f), c + Offset(pc * r * 0.90f, ps * r * 0.90f),
-        strokeWidth = r * 0.065f, cap = StrokeCap.Round,
+        Color(0xFFF7F5F0), c + Offset(pc * r * 0.62f, ps * r * 0.62f), c + Offset(pc * r * 0.80f, ps * r * 0.80f),
+        strokeWidth = r * 0.06f, cap = StrokeCap.Butt,
     )
-    // polished aluminium cap: bright vertical band, darker sides
+    // spun aluminium cap: light streaks across opposite corners
     val cap = r * 0.56f
-    drawCircle(Color.Black.copy(alpha = 0.75f), radius = cap * 1.06f, center = c)
-    drawCircle(Brush.horizontalGradient(aluminium, startX = c.x - cap, endX = c.x + cap), radius = cap, center = c)
+    drawCircle(Color.Black.copy(alpha = 0.8f), radius = cap * 1.05f, center = c)
     drawCircle(
-        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), center = c - Offset(cap * 0.15f, cap * 0.45f), radius = cap * 0.8f),
+        Brush.sweepGradient(
+            listOf(
+                Color(0xFF8E9195), Color(0xFFC9CBCE), Color(0xFFF8F8F9), Color(0xFFB4B7BB), Color(0xFF7C7F84),
+                Color(0xFFA9ACB0), Color(0xFFEDEEEF), Color(0xFFB0B3B7), Color(0xFF8E9195),
+            ),
+            center = c,
+        ),
         radius = cap, center = c,
     )
-    for (k in 1..6) drawCircle(Color.Black.copy(alpha = 0.04f), radius = cap * k / 7f, center = c, style = Stroke(0.8f))
-    drawCircle(Color.Black.copy(alpha = 0.35f), radius = cap, center = c, style = Stroke(1.2f))
+    for (k in 1..9) drawCircle(Color.Black.copy(alpha = 0.035f), radius = cap * k / 10f, center = c, style = Stroke(0.7f))
+    drawCircle(Color.White.copy(alpha = 0.35f), radius = cap * 0.97f, center = c, style = Stroke(1f))
 }
 
 // ------------------------------------------------------------------ 3-way mini toggle
@@ -317,24 +346,43 @@ private val chrome = listOf(Color(0xFFF2F2F2), Color(0xFF8C8F94), Color(0xFFE0E0
 private fun DrawScope.drawToggle(pos: Int) {
     val w = size.width
     val c = center
-    // hex nut
-    drawCircle(Color.Black.copy(alpha = 0.5f), radius = w * 0.40f, center = c + Offset(0f, w * 0.05f))
-    drawCircle(Brush.sweepGradient(chrome, c), radius = w * 0.36f, center = c)
-    drawCircle(Color(0xFF2B2C2F), radius = w * 0.20f, center = c)
-    val tipY = when (pos) {
-        0 -> size.height * 0.16f
-        2 -> size.height * 0.84f
-        else -> c.y
+    val r = w * 0.48f
+    // hex nut, points left and right
+    val hex = Path().apply {
+        for (i in 0 until 6) {
+            val t = Math.toRadians(60.0 * i)
+            val p = Offset(c.x + r * cos(t).toFloat(), c.y + r * sin(t).toFloat())
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+        close()
     }
-    if (pos == 1) {
-        drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF8A8D92)), center = c, radius = w * 0.2f), radius = w * 0.17f, center = c)
-    } else {
-        val tip = Offset(c.x, tipY)
+    drawPath(hex, Color.Black.copy(alpha = 0.5f), style = Stroke(w * 0.08f))
+    drawPath(hex, Brush.linearGradient(listOf(Color(0xFFFAFAFA), Color(0xFFB7BABE), Color(0xFFE9EAEB), Color(0xFF8C8F94)), start = c - Offset(r, r), end = c + Offset(r, r)))
+    drawPath(hex, Color.Black.copy(alpha = 0.3f), style = Stroke(1f))
+    // two round chrome washers with a dark gap
+    drawCircle(Brush.linearGradient(listOf(Color(0xFFF5F5F6), Color(0xFF8A8D92)), start = c - Offset(0f, r), end = c + Offset(0f, r)), r * 0.78f, c)
+    drawCircle(Color(0xFF3A3B3E), r * 0.62f, c)
+    drawCircle(Brush.linearGradient(listOf(Color(0xFF9A9DA1), Color(0xFFF2F2F3)), start = c - Offset(0f, r), end = c + Offset(0f, r)), r * 0.54f, c)
+    drawCircle(Color(0xFF0C0C0D), r * 0.40f, c)
+    // lever seen from above: leans toward the chosen position
+    val tip = when (pos) {
+        0 -> Offset(c.x, size.height * 0.15f)
+        2 -> Offset(c.x, size.height * 0.85f)
+        else -> c
+    }
+    if (pos != 1) {
         drawLine(
-            Brush.linearGradient(listOf(Color(0xFFE0E0E0), Color(0xFF7B7E83)), start = Offset(c.x - w * 0.08f, 0f), end = Offset(c.x + w * 0.08f, 0f)),
-            c, tip, strokeWidth = w * 0.14f, cap = StrokeCap.Round,
+            Brush.horizontalGradient(listOf(Color(0xFF7B7E83), Color(0xFFEDEDED), Color(0xFF7B7E83)), startX = c.x - r * 0.18f, endX = c.x + r * 0.18f),
+            c, tip, strokeWidth = r * 0.34f, cap = StrokeCap.Round,
         )
-        drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFF9A9DA2)), center = tip, radius = w * 0.14f), radius = w * 0.12f, center = tip)
+    }
+    val ball = r * 0.30f
+    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFB9BCC0), Color(0xFF6E7176)), center = tip - Offset(ball * 0.3f, ball * 0.3f), radius = ball * 1.3f), ball, tip)
+    // knurled tip
+    for (i in 0 until 8) {
+        val t = i * Math.PI / 4
+        val d = Offset(cos(t).toFloat(), sin(t).toFloat())
+        drawLine(Color.Black.copy(alpha = 0.45f), tip + d * (ball * 0.45f), tip + d * (ball * 0.95f), strokeWidth = 1.1f)
     }
 }
 
