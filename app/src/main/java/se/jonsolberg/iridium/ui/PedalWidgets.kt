@@ -396,7 +396,7 @@ fun Footswitch(
  * rounded-square brushed-silver cap that moves down a little when pressed.
  */
 private fun DrawScope.drawFootswitch(pressed: Boolean) {
-    val s = size.minDimension
+    val s = size.minDimension * 0.74f
     val c = center
     fun rr(side: Float, radius: Float, dy: Float = 0f) = Pair(Offset(c.x - side / 2, c.y - side / 2 + dy), Size(side, side)) to CornerRadius(side * radius)
 
@@ -410,12 +410,17 @@ private fun DrawScope.drawFootswitch(pressed: Boolean) {
         topLeft = bz.first, size = bz.second, cornerRadius = bzr,
     )
     drawRoundRect(Color.Black.copy(alpha = 0.35f), topLeft = bz.first, size = bz.second, cornerRadius = bzr, style = Stroke(1.2f))
+    val (kn, knr) = rr(s * 0.86f, 0.28f)
+    drawRoundRect(
+        Color.Black.copy(alpha = 0.22f), topLeft = kn.first, size = kn.second, cornerRadius = knr,
+        style = Stroke(width = s * 0.035f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(s * 0.012f, s * 0.018f))),
+    )
     // dark gap
-    val (gp, gpr) = rr(s * 0.74f, 0.28f)
+    val (gp, gpr) = rr(s * 0.80f, 0.26f)
     drawRoundRect(Color(0xFF0E0E10), topLeft = gp.first, size = gp.second, cornerRadius = gpr)
     // brushed-silver cap
     val k = if (pressed) 0.93f else 1f
-    val (cp, cpr) = rr(s * 0.64f * k, 0.30f, if (pressed) s * 0.01f else -s * 0.01f)
+    val (cp, cpr) = rr(s * 0.74f * k, 0.26f, if (pressed) s * 0.01f else -s * 0.01f)
     drawRoundRect(
         Brush.verticalGradient(listOf(Color(0xFFF3F4F5), Color(0xFFCFD1D4), Color(0xFFB2B5B9), Color(0xFF9A9DA2)), startY = cp.first.y, endY = cp.first.y + cp.second.height),
         topLeft = cp.first, size = cp.second, cornerRadius = cpr,
