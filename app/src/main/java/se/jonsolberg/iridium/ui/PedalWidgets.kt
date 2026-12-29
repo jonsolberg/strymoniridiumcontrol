@@ -1,5 +1,6 @@
 package se.jonsolberg.iridium.ui
 
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -392,47 +393,46 @@ fun Footswitch(
 }
 
 /**
- * Footswitch as on the Iridium: a rounded-square chrome bezel, a dark gap and a
- * rounded-square brushed-silver cap that moves down a little when pressed.
+ * Footswitch as on the Iridium: a polished hex nut, a round chrome collar with a small
+ * notch at the top, and a flat matte-grey cap sitting slightly low in the collar.
  */
 private fun DrawScope.drawFootswitch(pressed: Boolean) {
-    val s = size.minDimension * 0.74f
+    val r = size.minDimension * 0.40f
     val c = center
-    fun rr(side: Float, radius: Float, dy: Float = 0f) = Pair(Offset(c.x - side / 2, c.y - side / 2 + dy), Size(side, side)) to CornerRadius(side * radius)
+    val chrome = listOf(Color(0xFFFDFDFD), Color(0xFFB9BBBE), Color(0xFFEDEEEF), Color(0xFF8F9296), Color(0xFFE6E7E8))
 
     // shadow on the enclosure
-    val (sh, shr) = rr(s * 0.94f, 0.30f, s * 0.05f)
-    drawRoundRect(Color.Black.copy(alpha = 0.55f), topLeft = sh.first, size = sh.second, cornerRadius = shr)
-    // chrome bezel
-    val (bz, bzr) = rr(s * 0.92f, 0.30f)
-    drawRoundRect(
-        Brush.linearGradient(listOf(Color(0xFFF4F5F6), Color(0xFF9DA0A5), Color(0xFFE3E4E6), Color(0xFF6E7176)), start = bz.first, end = bz.first + Offset(bz.second.width, bz.second.height)),
-        topLeft = bz.first, size = bz.second, cornerRadius = bzr,
-    )
-    drawRoundRect(Color.Black.copy(alpha = 0.35f), topLeft = bz.first, size = bz.second, cornerRadius = bzr, style = Stroke(1.2f))
-    val (kn, knr) = rr(s * 0.86f, 0.28f)
-    drawRoundRect(
-        Color.Black.copy(alpha = 0.22f), topLeft = kn.first, size = kn.second, cornerRadius = knr,
-        style = Stroke(width = s * 0.035f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(s * 0.012f, s * 0.018f))),
-    )
-    // dark gap
-    val (gp, gpr) = rr(s * 0.80f, 0.26f)
-    drawRoundRect(Color(0xFF0E0E10), topLeft = gp.first, size = gp.second, cornerRadius = gpr)
-    // brushed-silver cap
-    val k = if (pressed) 0.93f else 1f
-    val (cp, cpr) = rr(s * 0.74f * k, 0.26f, if (pressed) s * 0.01f else -s * 0.01f)
-    drawRoundRect(
-        Brush.verticalGradient(listOf(Color(0xFFF3F4F5), Color(0xFFCFD1D4), Color(0xFFB2B5B9), Color(0xFF9A9DA2)), startY = cp.first.y, endY = cp.first.y + cp.second.height),
-        topLeft = cp.first, size = cp.second, cornerRadius = cpr,
-    )
-    val lines = 14
-    for (i in 1 until lines) {
-        val y = cp.first.y + cp.second.height * i / lines
-        drawLine(Color.White.copy(alpha = 0.10f), Offset(cp.first.x + cp.second.width * 0.12f, y), Offset(cp.first.x + cp.second.width * 0.88f, y), strokeWidth = 0.8f)
+    drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent), center = c + Offset(0f, r * 0.12f), radius = r * 1.2f), r * 1.2f, c + Offset(0f, r * 0.12f))
+
+    // hex nut, a little rotated, points left and right
+    val hex = Path().apply {
+        for (i in 0 until 6) {
+            val t = Math.toRadians(8.0 + 60.0 * i)
+            val p = Offset(c.x + r * cos(t).toFloat(), c.y + r * 0.97f * sin(t).toFloat())
+            if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+        close()
     }
-    drawRoundRect(
-        Brush.radialGradient(listOf(Color.White.copy(alpha = if (pressed) 0.15f else 0.35f), Color.Transparent), center = cp.first + Offset(cp.second.width * 0.4f, cp.second.height * 0.25f), radius = cp.second.width * 0.6f),
-        topLeft = cp.first, size = cp.second, cornerRadius = cpr,
+    drawPath(hex, Brush.sweepGradient(chrome + chrome.first(), center = c))
+    drawPath(hex, Color.Black.copy(alpha = 0.35f), style = Stroke(1.2f))
+
+    // round chrome collar
+    val collar = r * 0.84f
+    drawCircle(Brush.linearGradient(listOf(Color(0xFFF7F7F8), Color(0xFF9EA1A5), Color(0xFFDDDEE0)), start = c - Offset(collar, collar), end = c + Offset(collar, collar)), collar, c)
+    drawCircle(Color.Black.copy(alpha = 0.30f), collar, c, style = Stroke(1.2f))
+    // inner bevel ring
+    drawCircle(Brush.linearGradient(listOf(Color(0xFF7D8085), Color(0xFFE9EAEB)), start = c - Offset(0f, collar), end = c + Offset(0f, collar)), collar * 0.86f, c)
+    // notch at the top
+    drawRect(Color(0xFF2A2B2D), topLeft = Offset(c.x - r * 0.05f, c.y - collar * 0.86f + r * 0.01f), size = Size(r * 0.10f, r * 0.08f))
+
+    // cap: flat matte grey, sitting low-left; lower still when pressed
+    val drop = if (pressed) r * 0.06f else 0f
+    val capC = c + Offset(-r * 0.05f, r * 0.08f + drop)
+    val capR = collar * 0.70f
+    drawCircle(Color.Black.copy(alpha = 0.35f), capR * 1.05f, capC + Offset(r * 0.02f, -r * 0.03f))
+    drawCircle(
+        Brush.linearGradient(listOf(Color(0xFFB4B5B7), Color(0xFF8E8F92), Color(0xFF7C7D80)), start = capC - Offset(capR, capR), end = capC + Offset(capR, capR)),
+        capR, capC,
     )
-    drawRoundRect(Color.Black.copy(alpha = 0.30f), topLeft = cp.first, size = cp.second, cornerRadius = cpr, style = Stroke(1.2f))
+    drawCircle(Color.White.copy(alpha = if (pressed) 0.10f else 0.22f), capR, capC, style = Stroke(1.4f))
 }
