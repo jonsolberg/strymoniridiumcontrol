@@ -59,28 +59,44 @@ private val labelStyle = TextStyle(
     color = FaceText, fontSize = 12.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.2.sp,
 )
 
-/** Matte black enclosure top with a faint powder-coat grain. */
-fun Modifier.brushedMetal(corner: Dp = 20.dp): Modifier = this.drawWithCache {
+/**
+ * Matte black powder-coated enclosure top, like the Iridium: flat colour, fine grain,
+ * a soft bevel along the front edge and small corner radii.
+ */
+fun Modifier.brushedMetal(corner: Dp = 10.dp): Modifier = this.drawWithCache {
     val rnd = Random(7)
-    val grain = List((size.width * size.height / 900f).toInt().coerceAtMost(4000)) {
-        Triple(Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height), rnd.nextFloat() * 0.05f, rnd.nextBoolean())
+    val grain = List((size.width * size.height / 700f).toInt().coerceAtMost(6000)) {
+        Triple(Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height), rnd.nextFloat() * 0.045f, rnd.nextBoolean())
     }
-    val base = Brush.linearGradient(
-        listOf(Color(0xFF242426), Color(0xFF1A1A1C), Color(0xFF141415)),
-        start = Offset.Zero, end = Offset(size.width * 0.5f, size.height),
-    )
-    val sheen = Brush.radialGradient(
-        listOf(Color.White.copy(alpha = 0.05f), Color.Transparent),
-        center = Offset(size.width * 0.3f, size.height * 0.1f), radius = size.maxDimension * 0.8f,
+    val base = Brush.verticalGradient(listOf(Color(0xFF1D1D1F), Color(0xFF19191A), Color(0xFF151516)))
+    val edge = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.09f), 0.025f to Color.Transparent,
+        0.96f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f),
     )
     val r = CornerRadius(corner.toPx())
     onDrawBehind {
         drawRoundRect(base, cornerRadius = r)
         grain.forEach { (o, a, light) ->
-            drawCircle((if (light) Color.White else Color.Black).copy(alpha = a), radius = 1f, center = o)
+            drawCircle((if (light) Color.White else Color.Black).copy(alpha = a), radius = 0.9f, center = o)
         }
-        drawRoundRect(sheen, cornerRadius = r)
-        drawRoundRect(Color.White.copy(alpha = 0.07f), cornerRadius = r, style = Stroke(1.5f))
+        drawRoundRect(edge, cornerRadius = r)
+        drawRoundRect(Color.White.copy(alpha = 0.06f), cornerRadius = r, style = Stroke(1.2f))
+    }
+}
+
+/** The tops of the input/output jacks that stick up behind the pedal. */
+fun DrawScope.drawJacks(xs: List<Float>, jackW: Float) {
+    val h = size.height
+    xs.forEach { fx ->
+        val cx = size.width * fx
+        val tl = Offset(cx - jackW / 2, h * 0.15f)
+        drawRoundRect(
+            Brush.horizontalGradient(
+                listOf(Color(0xFF5E6064), Color(0xFFC9CBCE), Color(0xFF8A8D91), Color(0xFF4A4C50)),
+                startX = tl.x, endX = tl.x + jackW,
+            ),
+            topLeft = tl, size = Size(jackW, h), cornerRadius = CornerRadius(jackW * 0.18f),
+        )
     }
 }
 
@@ -98,6 +114,7 @@ fun PedalKnob(
     modifier: Modifier = Modifier,
     knobSize: Dp = 68.dp,
     format: (Int) -> String = { "${pct(it)}" },
+    showLabel: Boolean = true,
 ) {
     var dragging by remember { mutableStateOf(false) }
     var accum by remember { mutableFloatStateOf(value.toFloat()) }
@@ -141,58 +158,62 @@ fun PedalKnob(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(label, style = labelStyle, maxLines = 1)
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(label, style = labelStyle, maxLines = 1)
+        }
     }
 }
 
 private val aluminium = listOf(
-    Color(0xFFE9EAEC), Color(0xFF9EA1A6), Color(0xFFF6F6F7), Color(0xFF8D9095),
-    Color(0xFFE2E3E5), Color(0xFFA4A7AC), Color(0xFFE9EAEC),
+    Color(0xFF6F7277), Color(0xFFBFC2C6), Color(0xFFF7F7F8), Color(0xFFDADCDF),
+    Color(0xFF8E9196), Color(0xFFB9BCC0), Color(0xFF75787D),
 )
 
 private fun DrawScope.drawKnob(value: Int) {
     val r = size.minDimension / 2f
     val c = center
-    // shadow
-    drawCircle(Color.Black.copy(alpha = 0.55f), radius = r * 0.97f, center = c + Offset(r * 0.04f, r * 0.10f))
-    // black skirt with fine knurling
+    // soft shadow on the enclosure
     drawCircle(
-        Brush.radialGradient(listOf(Color(0xFF2A2A2C), Color(0xFF070708)), center = c, radius = r),
-        radius = r * 0.97f, center = c,
+        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.6f), Color.Transparent), center = c + Offset(0f, r * 0.12f), radius = r * 1.02f),
+        radius = r * 1.02f, center = c + Offset(0f, r * 0.12f),
     )
-    val notches = 48
-    for (i in 0 until notches) {
-        val a = Math.toRadians(i * 360.0 / notches)
-        val ca = cos(a).toFloat()
-        val sa = sin(a).toFloat()
-        drawLine(
-            Color(0xFF39393C), c + Offset(ca * r * 0.86f, sa * r * 0.86f),
-            c + Offset(ca * r * 0.96f, sa * r * 0.96f), strokeWidth = r * 0.03f,
-        )
+    // black skirt with broad flutes, like the Strymon knob
+    val flutes = 9
+    val path = androidx.compose.ui.graphics.Path()
+    val steps = 180
+    for (i in 0..steps) {
+        val t = i * 2.0 * Math.PI / steps
+        val rr = r * (0.935f + 0.035f * cos(flutes * t).toFloat())
+        val p = c + Offset((cos(t) * rr).toFloat(), (sin(t) * rr).toFloat())
+        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
     }
-    // white pointer on the skirt
-    val a = Math.toRadians((120f + 300f * value / 127f).toDouble())
-    val ca = cos(a).toFloat()
-    val sa = sin(a).toFloat()
+    path.close()
+    drawPath(path, Brush.radialGradient(listOf(Color(0xFF2E2E31), Color(0xFF151517), Color(0xFF060607)), center = c - Offset(r * 0.2f, r * 0.3f), radius = r * 1.3f))
+    // flute shading: faint light/dark wedges
+    for (i in 0 until flutes) {
+        val a = i * 2.0 * Math.PI / flutes
+        val ca = cos(a).toFloat(); val sa = sin(a).toFloat()
+        drawLine(Color.White.copy(alpha = 0.05f), c + Offset(ca * r * 0.62f, sa * r * 0.62f), c + Offset(ca * r * 0.93f, sa * r * 0.93f), strokeWidth = r * 0.10f, cap = StrokeCap.Round)
+    }
+    drawPath(path, Color.White.copy(alpha = 0.10f), style = Stroke(1.2f))
+    // white pointer line on the skirt
+    val pa = Math.toRadians((120f + 300f * value / 127f).toDouble())
+    val pc = cos(pa).toFloat(); val ps = sin(pa).toFloat()
     drawLine(
-        Color(0xFFF7F5F0), c + Offset(ca * r * 0.66f, sa * r * 0.66f), c + Offset(ca * r * 0.95f, sa * r * 0.95f),
-        strokeWidth = r * 0.07f, cap = StrokeCap.Round,
+        Color(0xFFF7F5F0), c + Offset(pc * r * 0.66f, ps * r * 0.66f), c + Offset(pc * r * 0.90f, ps * r * 0.90f),
+        strokeWidth = r * 0.065f, cap = StrokeCap.Round,
     )
-    // spun-aluminium cap
-    val cap = r * 0.60f
-    drawCircle(Color.Black.copy(alpha = 0.6f), radius = cap * 1.04f, center = c)
+    // polished aluminium cap: bright vertical band, darker sides
+    val cap = r * 0.56f
+    drawCircle(Color.Black.copy(alpha = 0.75f), radius = cap * 1.06f, center = c)
+    drawCircle(Brush.horizontalGradient(aluminium, startX = c.x - cap, endX = c.x + cap), radius = cap, center = c)
     drawCircle(
-        Brush.linearGradient(aluminium, start = c - Offset(cap, cap), end = c + Offset(cap, cap)),
+        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), center = c - Offset(cap * 0.15f, cap * 0.45f), radius = cap * 0.8f),
         radius = cap, center = c,
     )
-    drawCircle(
-        Brush.radialGradient(listOf(Color.White.copy(alpha = 0.35f), Color.Transparent), center = c - Offset(cap * 0.35f, cap * 0.35f), radius = cap),
-        radius = cap, center = c,
-    )
-    for (k in 1..5) {
-        drawCircle(Color.Black.copy(alpha = 0.05f), radius = cap * k / 6f, center = c, style = Stroke(1f))
-    }
+    for (k in 1..6) drawCircle(Color.Black.copy(alpha = 0.04f), radius = cap * k / 7f, center = c, style = Stroke(0.8f))
+    drawCircle(Color.Black.copy(alpha = 0.35f), radius = cap, center = c, style = Stroke(1.2f))
 }
 
 // ------------------------------------------------------------------ 3-way mini toggle
@@ -256,6 +277,38 @@ fun ThreeWayToggle(
             labels()
         }
     }
+}
+
+/** Just the mini toggle (no text): tap the top, middle or bottom third to choose a position. */
+@Composable
+fun MiniToggle(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val latestSelect by rememberUpdatedState(onSelect)
+    Canvas(
+        modifier.pointerInput(Unit) {
+            detectTapGestures { off -> latestSelect((off.y / size.height * 3).toInt().coerceIn(0, 2)) }
+        },
+    ) { drawToggle(selected) }
+}
+
+/** Just the footswitch (no label or LED). */
+@Composable
+fun Stomp(onTap: () -> Unit, modifier: Modifier = Modifier, onLongPress: (() -> Unit)? = null) {
+    var pressed by remember { mutableStateOf(false) }
+    val tap by rememberUpdatedState(onTap)
+    val long by rememberUpdatedState(onLongPress)
+    Canvas(
+        modifier.pointerInput(Unit) {
+            detectTapGestures(
+                onPress = {
+                    pressed = true
+                    tryAwaitRelease()
+                    pressed = false
+                },
+                onTap = { tap() },
+                onLongPress = { long?.invoke() },
+            )
+        },
+    ) { drawFootswitch(pressed) }
 }
 
 private val chrome = listOf(Color(0xFFF2F2F2), Color(0xFF8C8F94), Color(0xFFE0E0E0), Color(0xFF6B6E73), Color(0xFFF2F2F2))

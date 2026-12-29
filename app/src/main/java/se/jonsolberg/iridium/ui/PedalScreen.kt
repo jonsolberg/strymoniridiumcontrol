@@ -1,6 +1,10 @@
 package se.jonsolberg.iridium.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,15 +69,12 @@ fun PedalScreen(vm: IridiumViewModel, onOpenSettings: () -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 720.dp
-        val knob = when {
-            wide -> minOf(84.dp, maxHeight / 5.5f)
-            maxWidth < 360.dp -> 58.dp
-            else -> 68.dp
-        }
+        // In landscape the whole pedal should fit the screen height.
+        val faceMax = if (wide) (maxHeight - 40.dp) * (476f / 545f) else 560.dp
         if (wide) {
             Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(Modifier.weight(1.1f).verticalScroll(rememberScrollState())) {
-                    PedalFace(vm, knob, onFav = { showFav = true })
+                    PedalFace(vm, faceMax, onFav = { showFav = true })
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ConnectionBanner(connected, onOpenSettings)
@@ -88,7 +89,7 @@ fun PedalScreen(vm: IridiumViewModel, onOpenSettings: () -> Unit) {
             ) {
                 ConnectionBanner(connected, onOpenSettings)
                 PresetBar(vm, onStore = { showStore = true })
-                PedalFace(vm, knob, onFav = { showFav = true })
+                PedalFace(vm, faceMax, onFav = { showFav = true })
                 LiveEditPanel(vm)
             }
         }
@@ -124,69 +125,93 @@ private fun ConnectionBanner(connected: String?, onOpenSettings: () -> Unit) {
     }
 }
 
+/**
+ * The pedal top, laid out like the real Iridium. Positions and sizes are fractions of the
+ * enclosure, measured from a photo of the pedal: the plate is almost square, DRIVE and LEVEL
+ * sit in the top corners with the two mini toggles between them, MIDDLE and TREBLE a little
+ * higher than BASS and ROOM, and FAV/ON with their LEDs above the footswitches.
+ */
 @Composable
-fun PedalFace(vm: IridiumViewModel, knob: Dp, onFav: () -> Unit) {
+fun PedalFace(vm: IridiumViewModel, maxWidth: Dp, onFav: () -> Unit) {
     val s = vm.sound
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .shadow(14.dp, shape)
-            .brushedMetal(22.dp)
-            .padding(horizontal = 8.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        // Top: DRIVE, the two mini toggles, LEVEL
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            PedalKnob("DRIVE", s.drive, { vm.setValue(Cc.DRIVE, it) }, Modifier.weight(1f), knob)
-            ThreeWayToggle(
-                "AMP", Iridium.AMPS, s.amp - 1, { vm.setAmp(it + 1) },
-                Modifier.weight(1f).padding(top = 2.dp), labelsLeft = true, height = maxOf(knob, 60.dp),
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.widthIn(max = maxWidth).fillMaxWidth().aspectRatio(476f / 545f)) {
+            val w = this.maxWidth
+            val jackH = w * 0.032f
+            val h = this.maxHeight - jackH
+            fun Modifier.at(fx: Float, fy: Float, bw: Dp, bh: Dp) =
+                this.offset(x = w * fx - bw / 2, y = jackH + h * fy - bh / 2).size(bw, bh)
+            val label = (w.value * 0.031f).sp
+            val small = (w.value * 0.029f).sp
+            val knob = w * 0.195f
+            val labelBox = w * 0.06f
+
+            @Composable
+            fun Label(text: String, fx: Float, fy: Float, bw: Dp = w * 0.22f, align: Alignment = Alignment.Center, size: androidx.compose.ui.unit.TextUnit = label, weight: FontWeight = FontWeight.SemiBold, color: Color = FaceText, onClick: (() -> Unit)? = null) {
+                Box(
+                    Modifier.at(fx, fy, bw, labelBox).then(
+                        if (onClick != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick) else Modifier,
+                    ),
+                    contentAlignment = align,
+                ) { Text(text, color = color, fontSize = size, fontWeight = weight, letterSpacing = (w.value * 0.002f).sp, maxLines = 1) }
+            }
+
+            // jacks behind the pedal, then the enclosure
+            Canvas(Modifier.fillMaxWidth().height(jackH * 1.6f)) { drawJacks(listOf(0.27f, 0.45f, 0.62f, 0.83f), size.width * 0.075f) }
+            Box(
+                Modifier.offset(y = jackH).fillMaxWidth().height(h)
+                    .shadow(12.dp, RoundedCornerShape(w * 0.03f))
+                    .brushedMetal(w * 0.03f),
             )
-            ThreeWayToggle(
-                "CAB", Iridium.CAB_LETTERS, s.cabLetter, { vm.setCabLetter(it) },
-                Modifier.weight(1f).padding(top = 2.dp), labelsLeft = false, height = maxOf(knob, 60.dp),
+
+            // knobs
+            val knobs = listOf(
+                Triple("DRIVE", Cc.DRIVE, Offset(0.143f, 0.152f)), Triple("LEVEL", Cc.LEVEL, Offset(0.857f, 0.152f)),
+                Triple("MIDDLE", Cc.MIDDLE, Offset(0.367f, 0.338f)), Triple("TREBLE", Cc.TREBLE, Offset(0.633f, 0.338f)),
+                Triple("BASS", Cc.BASS, Offset(0.143f, 0.408f)), Triple("ROOM", Cc.ROOM, Offset(0.857f, 0.408f)),
             )
-            PedalKnob("LEVEL", s.level, { vm.setValue(Cc.LEVEL, it) }, Modifier.weight(1f), knob)
-        }
-        // MIDDLE and TREBLE sit between the outer rows; BASS and ROOM a little lower.
-        Row(Modifier.fillMaxWidth().offset(y = -knob * 0.12f), verticalAlignment = Alignment.Top) {
-            val drop = knob * 0.45f
-            PedalKnob("BASS", s.bass, { vm.setValue(Cc.BASS, it) }, Modifier.weight(1f).padding(top = drop), knob)
-            PedalKnob("MIDDLE", s.middle, { vm.setValue(Cc.MIDDLE, it) }, Modifier.weight(1f), knob)
-            PedalKnob("TREBLE", s.treble, { vm.setValue(Cc.TREBLE, it) }, Modifier.weight(1f), knob)
-            PedalKnob("ROOM", s.room, { vm.setValue(Cc.ROOM, it) }, Modifier.weight(1f).padding(top = drop), knob)
-        }
-        Spacer(Modifier.height(4.dp))
-        // Footswitches under the outer columns, the model name between them.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Footswitch(
-                    "FAV", LedRed, vm.favLit,
-                    onTap = vm::tapFav,
-                    onLongPress = onFav,
-                    switchSize = knob * 0.95f,
-                    gap = knob * 0.45f,
-                )
+            val values = mapOf(Cc.DRIVE to s.drive, Cc.LEVEL to s.level, Cc.MIDDLE to s.middle, Cc.TREBLE to s.treble, Cc.BASS to s.bass, Cc.ROOM to s.room)
+            knobs.forEach { (name, cc, pos) ->
+                PedalKnob(name, values.getValue(cc), { vm.setValue(cc, it) }, Modifier.at(pos.x, pos.y, knob, knob), knob, showLabel = false)
+                Label(name, pos.x, pos.y + 0.118f)
             }
-            Column(Modifier.weight(2f).padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(18.dp).height(1.dp).background(FaceText))
-                    Text(" amp & ir cab ", color = FaceText, fontSize = 13.sp)
-                    Box(Modifier.width(18.dp).height(1.dp).background(FaceText))
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    if (s.ampDisabled) "amp off · ${Iridium.cabName(s.cab)}" else "${Iridium.AMPS[s.amp - 1]} · ${Iridium.cabName(s.cab)}",
-                    color = FaceTextDim, fontSize = 11.sp, letterSpacing = 1.sp,
-                )
-                Spacer(Modifier.height(knob * 0.5f))
-                Text("hold FAV for the favorite", color = FaceTextDim.copy(alpha = 0.6f), fontSize = 10.sp)
+
+            // AMP and CAB mini toggles with their position names outside them
+            Label("AMP", 0.424f, 0.092f)
+            Label("CAB", 0.553f, 0.092f)
+            MiniToggle(s.amp - 1, { vm.setAmp(it + 1) }, Modifier.at(0.424f, 0.160f, w * 0.06f, w * 0.13f))
+            MiniToggle(s.cabLetter, { vm.setCabLetter(it) }, Modifier.at(0.553f, 0.160f, w * 0.06f, w * 0.13f))
+            Iridium.AMPS.forEachIndexed { i, n ->
+                Label(n, 0.300f, 0.125f + i * 0.040f, bw = w * 0.13f, align = Alignment.CenterEnd, size = small,
+                    weight = if (i == s.amp - 1) FontWeight.Bold else FontWeight.Normal,
+                    color = if (i == s.amp - 1) FaceText else FaceTextDim) { vm.setAmp(i + 1) }
             }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Footswitch("ON", LedRed, vm.engaged, onTap = vm::toggleOn, switchSize = knob * 0.95f, gap = knob * 0.45f)
+            Iridium.CAB_LETTERS.forEachIndexed { i, n ->
+                Label(n, 0.685f, 0.125f + i * 0.040f, bw = w * 0.06f, align = Alignment.CenterStart, size = small,
+                    weight = if (i == s.cabLetter) FontWeight.Bold else FontWeight.Normal,
+                    color = if (i == s.cabLetter) FaceText else FaceTextDim) { vm.setCabLetter(i) }
+            }
+
+            // FAV and ON: label, LED, footswitch
+            Label("FAV", 0.178f, 0.606f)
+            Label("ON", 0.822f, 0.606f)
+            Led(LedRed, vm.favLit, Modifier.at(0.178f, 0.668f, w * 0.05f, w * 0.05f), size = w * 0.05f)
+            Led(LedRed, vm.engaged, Modifier.at(0.822f, 0.668f, w * 0.05f, w * 0.05f), size = w * 0.05f)
+            Stomp(vm::tapFav, Modifier.at(0.178f, 0.832f, w * 0.20f, w * 0.20f), onLongPress = onFav)
+            Stomp(vm::toggleOn, Modifier.at(0.822f, 0.832f, w * 0.20f, w * 0.20f))
+
+            // "amp & ir cab" between the footswitches
+            Row(Modifier.at(0.5f, 0.690f, w * 0.42f, labelBox), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Box(Modifier.width(w * 0.06f).height(1.dp).background(FaceText))
+                Text("  amp & ir cab  ", color = FaceText, fontSize = small)
+                Box(Modifier.width(w * 0.06f).height(1.dp).background(FaceText))
             }
         }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            (if (s.ampDisabled) "amp off" else Iridium.AMPS[s.amp - 1]) + " · cab " + Iridium.cabName(s.cab) + "   ·   hold FAV to store the favorite",
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
+        )
     }
 }
 
