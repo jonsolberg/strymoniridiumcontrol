@@ -340,6 +340,14 @@ const PAINT = (() => {
     poly(.84); ctx.fillStyle = lin(ctx, cx - r, cy - r, cx + r, cy + r, [grey(.93), grey(.74), grey(.86), grey(.66)]); ctx.fill();
     poly(1); ctx.strokeStyle = rgba(B, .35); ctx.lineWidth = 1; ctx.stroke();
   }
+  /** Flat round washer under a nut. */
+  function flatWasher(ctx, cx, cy, rr) {
+    circle(ctx, cx, cy + rr * .04, rr * 1.02, rgba(B, .5));
+    circle(ctx, cx, cy, rr, lin(ctx, cx - rr, cy - rr, cx + rr, cy + rr, [grey(.82), grey(.58), grey(.74), grey(.48)]));
+    for (let k = 1; k <= 6; k++) ring(ctx, cx, cy, rr * (.86 + k * .02), rgba(B, .04), .7);
+    arc(ctx, cx, cy, rr * .97, 195, 70, rgba(W, .7), rr * .04);
+    ring(ctx, cx, cy, rr, rgba(B, .45), 1);
+  }
   /** Polished ring with a rounded profile. */
   function chromeRing(ctx, cx, cy, rOut, rIn) {
     const mid = (rOut + rIn) / 2, w = rOut - rIn;
@@ -355,11 +363,14 @@ const PAINT = (() => {
   function knob(ctx, S, v) {
     const r = S / 2, cx = r, cy = r;
     circle(ctx, cx, cy + r * .10, r * 1.0, radial(ctx, cx, cy + r * .10, r * 1.0, [rgba(B, .65), rgba(B, 0)]));
+    // the whole black body (base and ribs, with their shine) turns with the knob as one piece
+    const turn = 120 + 300 * v / 127 - 270;
+    const turned = (x, y) => { const a = rad(turn), c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
     const base = r * .97;
     circle(ctx, cx, cy, base, radial(ctx, cx, cy, base, ['#151517', '#0c0c0d', '#1a1a1c', '#040404']));
-    arc(ctx, cx, cy, base * .93, 195, 70, rgba(W, .35), r * .05);
-    arc(ctx, cx, cy, base * .93, 180, 100, rgba(W, .07), r * .10);
-    arc(ctx, cx, cy, base * .92, 20, 50, rgba(W, .14), r * .03);
+    arc(ctx, cx, cy, base * .93, 195 + turn, 70, rgba(W, .35), r * .05);
+    arc(ctx, cx, cy, base * .93, 180 + turn, 100, rgba(W, .07), r * .10);
+    arc(ctx, cx, cy, base * .92, 20 + turn, 50, rgba(W, .14), r * .03);
     ring(ctx, cx, cy, base, '#000', 1.2);
     const flutes = 8, top = r * .80, rot = rad(120 + 300 * v / 127);
     const rf = t => top * (.93 + .07 * Math.cos(flutes * (t - rot)));
@@ -367,14 +378,15 @@ const PAINT = (() => {
     for (let k = 1; k <= 4; k++) { ctx.save(); ctx.translate(0, r * .018 * k); outline(); ctx.fillStyle = rgba(B, .22); ctx.fill(); ctx.restore(); }
     outline(); ctx.fillStyle = '#0e0e10'; ctx.fill();
     for (let i = 0; i < flutes; i++) {
-      const a0 = rot + (i - .5) * 2 * Math.PI / flutes, a1 = rot + (i + .5) * 2 * Math.PI / flutes, am = (a0 + a1) / 2, l = lit(am);
+      const a0 = rot + (i - .5) * 2 * Math.PI / flutes, a1 = rot + (i + .5) * 2 * Math.PI / flutes, am = (a0 + a1) / 2, l = lit(am - rad(turn));
       ctx.beginPath(); ctx.moveTo(cx, cy);
       for (let j = 0; j <= 24; j++) { const t = a0 + (a1 - a0) * j / 24; ctx.lineTo(cx + Math.cos(t) * rf(t), cy + Math.sin(t) * rf(t)); }
       ctx.closePath();
       ctx.fillStyle = radial(ctx, cx + Math.cos(am) * top * .86, cy + Math.sin(am) * top * .86, top * .42, [grey(.07 + .30 * l * l * l), grey(.05 + .06 * l), '#0a0a0b']);
       ctx.fill();
     }
-    outline(); ctx.strokeStyle = lin(ctx, cx - top * .8, cy - top, cx + top * .3, cy + top * .3, [rgba(W, .55), rgba(W, .10), rgba(W, 0)]); ctx.lineWidth = r * .025; ctx.stroke();
+    const g0 = turned(-top * .8, -top), g1 = turned(top * .3, top * .3);
+    outline(); ctx.strokeStyle = lin(ctx, cx + g0[0], cy + g0[1], cx + g1[0], cy + g1[1], [rgba(W, .55), rgba(W, .10), rgba(W, 0)]); ctx.lineWidth = r * .025; ctx.stroke();
     // pointer: from the cap across the ribs and over the round base to its edge
     const pc = Math.cos(rot), ps = Math.sin(rot);
     ctx.beginPath(); ctx.moveTo(cx + pc * r * .60, cy + ps * r * .60); ctx.lineTo(cx + pc * r * .95, cy + ps * r * .95);
@@ -422,7 +434,8 @@ const PAINT = (() => {
   function footswitch(ctx, S, pressed) {
     const r = S * .40, cx = S / 2, cy = S / 2;
     circle(ctx, cx, cy + r * .12, r * 1.2, radial(ctx, cx, cy + r * .12, r * 1.2, [rgba(B, .65), rgba(B, 0)]));
-    hexNut(ctx, cx, cy, r, 8);
+    flatWasher(ctx, cx, cy, r * .98);
+    hexNut(ctx, cx, cy, r * .94, 8);
     chromeRing(ctx, cx, cy, r * .84, r * .60);
     circle(ctx, cx, cy, r * .60, '#101012');
     ctx.fillStyle = '#1a1a1c'; ctx.fillRect(cx - r * .05, cy - r * .80, r * .10, r * .10);

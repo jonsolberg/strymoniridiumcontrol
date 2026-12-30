@@ -225,6 +225,15 @@ private fun DrawScope.hexNut(c: Offset, r: Float, rotDeg: Double, ry: Float = r)
     drawPath(outer, Color.Black.copy(alpha = 0.35f), style = Stroke(1f))
 }
 
+/** Flat round washer under a nut: brushed steel disc with a bright upper-left edge. */
+private fun DrawScope.flatWasher(c: Offset, rad: Float) {
+    drawCircle(Color.Black.copy(alpha = 0.5f), rad * 1.02f, c + Offset(0f, rad * 0.04f))
+    drawCircle(Brush.linearGradient(listOf(grey(0.82f), grey(0.58f), grey(0.74f), grey(0.48f)), start = c - Offset(rad, rad), end = c + Offset(rad, rad)), rad, c)
+    for (k in 1..6) drawCircle(Color.Black.copy(alpha = 0.04f), rad * (0.86f + k * 0.02f), c, style = Stroke(0.7f))
+    drawArc(Color.White.copy(alpha = 0.7f), 195f, 70f, false, topLeft = c - Offset(rad * 0.97f, rad * 0.97f), size = Size(rad * 1.94f, rad * 1.94f), style = Stroke(rad * 0.04f, cap = StrokeCap.Round))
+    drawCircle(Color.Black.copy(alpha = 0.45f), rad, c, style = Stroke(1f))
+}
+
 /** Polished ring with a rounded profile: bright on the outer upper left and the inner lower right. */
 private fun DrawScope.chromeRing(c: Offset, rOut: Float, rIn: Float) {
     val mid = (rOut + rIn) / 2; val w = rOut - rIn
@@ -259,6 +268,12 @@ private fun DrawScope.drawKnobPointer(value: Int) {
     )
 }
 
+/** (x, y) turned by [deg] degrees around the origin. */
+private fun turned(x: Float, y: Float, deg: Float): Offset {
+    val a = Math.toRadians(deg.toDouble()); val ca = cos(a).toFloat(); val sa = sin(a).toFloat()
+    return Offset(x * ca - y * sa, x * sa + y * ca)
+}
+
 private fun DrawScope.drawKnob(value: Int) {
     val r = size.minDimension / 2f
     val c = center
@@ -267,18 +282,20 @@ private fun DrawScope.drawKnob(value: Int) {
         Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent), center = c + Offset(0f, r * 0.10f), radius = r * 1.04f),
         radius = r * 1.04f, center = c + Offset(0f, r * 0.10f),
     )
+    // the whole black body (base and ribs, with their shine) turns with the knob as one piece;
+    // turn = how far the knob is from noon, in degrees
+    val turn = 120f + 300f * value / 127f - 270f
     // lower part: smooth, round, glossy black base with a rounded edge
     val base = r * 0.97f
     drawCircle(Brush.radialGradient(listOf(Color(0xFF151517), Color(0xFF0C0C0D), Color(0xFF1A1A1C), Color(0xFF040404)), center = c, radius = base), base, c)
     fun rim(rad: Float, start: Float, sweep: Float, width: Float, col: Color) =
         drawArc(col, start, sweep, false, topLeft = c - Offset(rad, rad), size = Size(rad * 2, rad * 2), style = Stroke(width, cap = StrokeCap.Round))
-    rim(base * 0.93f, 195f, 70f, r * 0.05f, Color.White.copy(alpha = 0.35f))
-    rim(base * 0.93f, 180f, 100f, r * 0.10f, Color.White.copy(alpha = 0.07f))
-    rim(base * 0.92f, 20f, 50f, r * 0.03f, Color.White.copy(alpha = 0.14f))
+    rim(base * 0.93f, 195f + turn, 70f, r * 0.05f, Color.White.copy(alpha = 0.35f))
+    rim(base * 0.93f, 180f + turn, 100f, r * 0.10f, Color.White.copy(alpha = 0.07f))
+    rim(base * 0.92f, 20f + turn, 50f, r * 0.03f, Color.White.copy(alpha = 0.14f))
     drawCircle(Color.Black, base, c, style = Stroke(1.2f))
 
-    // upper part: eight broad flutes that turn with the knob (a rib sits under the pointer);
-    // the light stays put, so the shading slides over the ribs as the knob turns
+    // upper part: eight broad flutes, a rib under the pointer
     val flutes = 8
     val top = r * 0.80f
     val rot = Math.toRadians((120f + 300f * value / 127f).toDouble())
@@ -308,7 +325,7 @@ private fun DrawScope.drawKnob(value: Int) {
             close()
         }
         val am = (a0 + a1) / 2
-        val lit = litBy(am)
+        val lit = litBy(am - Math.toRadians(turn.toDouble()))
         val ridge = c + Offset(cos(am).toFloat() * top * 0.86f, sin(am).toFloat() * top * 0.86f)
         drawPath(
             lobe,
@@ -318,7 +335,7 @@ private fun DrawScope.drawKnob(value: Int) {
     // crisp highlight along the lit edge of the flutes
     drawPath(
         outline,
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f), Color.Transparent), start = c - Offset(top * 0.8f, top), end = c + Offset(top * 0.3f, top * 0.3f)),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f), Color.Transparent), start = c + turned(-top * 0.8f, -top, turn), end = c + turned(top * 0.3f, top * 0.3f, turn)),
         style = Stroke(r * 0.025f),
     )
     drawKnobPointer(value)
@@ -537,7 +554,8 @@ private fun DrawScope.drawFootswitch(pressed: Boolean) {
     val r = size.minDimension * 0.40f
     val c = center
     drawCircle(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent), center = c + Offset(0f, r * 0.12f), radius = r * 1.2f), r * 1.2f, c + Offset(0f, r * 0.12f))
-    hexNut(c, r, 8.0)
+    flatWasher(c, r * 0.98f)
+    hexNut(c, r * 0.94f, 8.0)
     // domed collar and the dark bore inside it
     chromeRing(c, r * 0.84f, r * 0.60f)
     drawCircle(Color(0xFF101012), r * 0.60f, c)
