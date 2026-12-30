@@ -197,29 +197,26 @@ private fun DrawScope.drawKnob(value: Int) {
     val steps = 240
     for (i in 0..steps) {
         val t = i * 2.0 * Math.PI / steps
-        val rr = top * (0.955f + 0.045f * cos(flutes * t).toFloat())
+        val rr = top * (0.94f + 0.06f * cos(flutes * t).toFloat())
         val p = c + Offset((cos(t) * rr).toFloat(), (sin(t) * rr).toFloat())
         if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
     }
     path.close()
     drawPath(path, Color.Black.copy(alpha = 0.7f), style = Stroke(r * 0.04f))
     drawPath(path, Brush.radialGradient(listOf(Color(0xFF26262A), Color(0xFF131315), Color(0xFF070708)), center = c - Offset(r * 0.15f, r * 0.25f), radius = top * 1.2f))
-    // glossy highlight on each flute, strongest toward the light
+    // lit edge of the flutes (upper left) and a soft sheen on each lobe
+    drawPath(
+        path,
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f), Color.Transparent), start = c - Offset(top, top), end = c + Offset(top * 0.6f, top * 0.6f)),
+        style = Stroke(r * 0.03f),
+    )
     for (i in 0 until flutes) {
         val a = i * 2.0 * Math.PI / flutes
         val lit = ((cos(a - light) + 1) / 2).toFloat()
-        val ca = cos(a).toFloat(); val sa = sin(a).toFloat()
-        drawLine(
-            Color.White.copy(alpha = 0.04f + 0.22f * lit * lit),
-            c + Offset(ca * top * 0.74f, sa * top * 0.74f), c + Offset(ca * top * 0.95f, sa * top * 0.95f),
-            strokeWidth = r * 0.07f, cap = StrokeCap.Round,
-        )
-        val v = a + Math.PI / flutes // valley between two flutes
-        drawLine(
-            Color.Black.copy(alpha = 0.55f),
-            c + Offset(cos(v).toFloat() * top * 0.74f, sin(v).toFloat() * top * 0.74f),
-            c + Offset(cos(v).toFloat() * top * 0.92f, sin(v).toFloat() * top * 0.92f),
-            strokeWidth = r * 0.035f, cap = StrokeCap.Round,
+        val p = c + Offset(cos(a).toFloat() * top * 0.84f, sin(a).toFloat() * top * 0.84f)
+        drawCircle(
+            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.03f + 0.13f * lit * lit), Color.Transparent), center = p, radius = r * 0.16f),
+            r * 0.16f, p,
         )
     }
     // white pointer line on the fluted part
@@ -232,16 +229,14 @@ private fun DrawScope.drawKnob(value: Int) {
     // spun aluminium cap: light streaks across opposite corners
     val cap = r * 0.56f
     drawCircle(Color.Black.copy(alpha = 0.8f), radius = cap * 1.05f, center = c)
-    drawCircle(
-        Brush.sweepGradient(
-            listOf(
-                Color(0xFF8E9195), Color(0xFFC9CBCE), Color(0xFFF8F8F9), Color(0xFFB4B7BB), Color(0xFF7C7F84),
-                Color(0xFFA9ACB0), Color(0xFFEDEEEF), Color(0xFFB0B3B7), Color(0xFF8E9195),
-            ),
-            center = c,
-        ),
-        radius = cap, center = c,
-    )
+    drawCircle(Brush.linearGradient(listOf(Color(0xFF9DA0A4), Color(0xFF85888D), Color(0xFFA3A6AA)), start = c - Offset(cap, -cap), end = c + Offset(cap, -cap)), cap, c)
+    val capBox = Size(cap * 2, cap * 2)
+    val capTl = c - Offset(cap, cap)
+    for ((w, al) in listOf(40f to 0.10f, 26f to 0.16f, 14f to 0.22f, 6f to 0.30f)) {
+        for (mid in listOf(225f, 45f)) {
+            drawArc(Color.White.copy(alpha = al), mid - w / 2, w, useCenter = true, topLeft = capTl, size = capBox)
+        }
+    }
     for (k in 1..9) drawCircle(Color.Black.copy(alpha = 0.035f), radius = cap * k / 10f, center = c, style = Stroke(0.7f))
     drawCircle(Color.White.copy(alpha = 0.35f), radius = cap * 0.97f, center = c, style = Stroke(1f))
 }
