@@ -13,7 +13,7 @@ adb shell am start -n se.jonsolberg.iridium/.MainActivity
 sleep 8
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 sleep 1
-shot() { adb exec-out screencap -p > "shots/$1.png"; }
+shot() { timeout 20 adb exec-out screencap -p > "shots/$1.png"; }
 SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)
 W=${SIZE%x*}; H=${SIZE#*x}
 NAVY=$((H - H * 7 / 100))
@@ -36,11 +36,13 @@ sleep 2
 shot 07-about
 adb shell input tap $((W / 8)) $NAVY
 sleep 1
-bash .github/scripts/demo.sh
-adb shell settings put system user_rotation 1
 adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
 sleep 3
 shot 06-landscape
+adb shell settings put system user_rotation 0
+sleep 3
+bash .github/scripts/demo.sh || true
 adb logcat -d > shots/logcat.txt
 adb logcat -d | grep -E "AndroidRuntime|FATAL" > shots/crashes.txt || true
 exit 0
