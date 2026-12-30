@@ -242,14 +242,19 @@ private fun DrawScope.chromeRing(c: Offset, rOut: Float, rIn: Float) {
     drawCircle(Color.Black.copy(alpha = 0.50f), rIn, c, style = Stroke(1f))
 }
 
-/** White pointer line on the fluted part of the knob. */
+/** White pointer line: from the cap across the ribs and down over the round base to its edge. */
 private fun DrawScope.drawKnobPointer(value: Int) {
     val r = size.minDimension / 2f
     val c = center
     val pa = Math.toRadians((120f + 300f * value / 127f).toDouble())
     val pc = cos(pa).toFloat(); val ps = sin(pa).toFloat()
     drawLine(
-        Color(0xFFF7F5F0), c + Offset(pc * r * 0.62f, ps * r * 0.62f), c + Offset(pc * r * 0.78f, ps * r * 0.78f),
+        Color(0xFFF7F5F0), c + Offset(pc * r * 0.60f, ps * r * 0.60f), c + Offset(pc * r * 0.95f, ps * r * 0.95f),
+        strokeWidth = r * 0.055f, cap = StrokeCap.Butt,
+    )
+    // a faint shadow where the line steps down from the ribs to the round base
+    drawLine(
+        Color.Black.copy(alpha = 0.35f), c + Offset(pc * r * 0.80f, ps * r * 0.80f), c + Offset(pc * r * 0.84f, ps * r * 0.84f),
         strokeWidth = r * 0.055f, cap = StrokeCap.Butt,
     )
 }
