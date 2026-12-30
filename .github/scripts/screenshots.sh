@@ -22,8 +22,7 @@ shot 01-pedal
 adb shell input swipe $((W * 18 / 100)) $((H * 40 / 100)) $((W * 18 / 100)) $((H * 30 / 100)) 400
 sleep 1
 shot 02-pedal-drive-turned
-adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 20 / 100)) 300
-sleep 1
+for k in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 53 / 100)) 1500; sleep 2; done
 shot 03-pedal-scrolled
 adb shell input tap $((W * 3 / 8)) $NAVY
 sleep 2
