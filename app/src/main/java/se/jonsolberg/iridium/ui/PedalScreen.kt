@@ -1,5 +1,6 @@
 package se.jonsolberg.iridium.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.widthIn
@@ -141,8 +142,11 @@ fun PedalFace(vm: IridiumViewModel, maxWidth: Dp, onFav: () -> Unit) {
             val h = this.maxHeight - jackH
             fun Modifier.at(fx: Float, fy: Float, bw: Dp, bh: Dp) =
                 this.offset(x = w * fx - bw / 2, y = jackH + h * fy - bh / 2).size(bw, bh)
-            val label = (w.value * 0.031f).sp
-            val small = (w.value * 0.029f).sp
+            // text scales with the pedal (not with the phone's font size) and has a tight line height,
+            // so the labels fit their slots however small the pedal is drawn
+            val density = LocalDensity.current
+            val label = with(density) { (w * 0.031f).toSp() }
+            val small = with(density) { (w * 0.029f).toSp() }
             val knob = w * 0.195f
             val labelBox = w * 0.06f
 
@@ -153,7 +157,7 @@ fun PedalFace(vm: IridiumViewModel, maxWidth: Dp, onFav: () -> Unit) {
                         if (onClick != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick) else Modifier,
                     ),
                     contentAlignment = align,
-                ) { Text(text, color = color, fontSize = size, fontWeight = weight, letterSpacing = (w.value * 0.002f).sp, maxLines = 1) }
+                ) { Text(text, color = color, fontSize = size, lineHeight = size, fontWeight = weight, letterSpacing = with(density) { (w * 0.002f).toSp() }, maxLines = 1, softWrap = false) }
             }
 
             // jacks behind the pedal, then the enclosure
@@ -203,7 +207,7 @@ fun PedalFace(vm: IridiumViewModel, maxWidth: Dp, onFav: () -> Unit) {
             // "amp & ir cab" between the footswitches
             Row(Modifier.at(0.5f, 0.690f, w * 0.42f, labelBox), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                 Box(Modifier.width(w * 0.06f).height(1.dp).background(FaceText))
-                Text("  amp & ir cab  ", color = FaceText, fontSize = small)
+                Text("  amp & ir cab  ", color = FaceText, fontSize = small, lineHeight = small, maxLines = 1, softWrap = false)
                 Box(Modifier.width(w * 0.06f).height(1.dp).background(FaceText))
             }
         }
