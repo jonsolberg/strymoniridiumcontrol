@@ -290,9 +290,9 @@ private fun DrawScope.drawKnob(value: Int) {
     drawCircle(Brush.radialGradient(listOf(Color(0xFF151517), Color(0xFF0C0C0D), Color(0xFF1A1A1C), Color(0xFF040404)), center = c, radius = base), base, c)
     fun rim(rad: Float, start: Float, sweep: Float, width: Float, col: Color) =
         drawArc(col, start, sweep, false, topLeft = c - Offset(rad, rad), size = Size(rad * 2, rad * 2), style = Stroke(width, cap = StrokeCap.Round))
-    rim(base * 0.93f, 195f + turn, 70f, r * 0.05f, Color.White.copy(alpha = 0.35f))
-    rim(base * 0.93f, 180f + turn, 100f, r * 0.10f, Color.White.copy(alpha = 0.07f))
-    rim(base * 0.92f, 20f + turn, 50f, r * 0.03f, Color.White.copy(alpha = 0.14f))
+    rim(base * 0.93f, 195f + turn, 70f, r * 0.05f, Color.White.copy(alpha = 0.14f))
+    rim(base * 0.93f, 180f + turn, 100f, r * 0.10f, Color.White.copy(alpha = 0.04f))
+    rim(base * 0.92f, 20f + turn, 50f, r * 0.03f, Color.White.copy(alpha = 0.06f))
     drawCircle(Color.Black, base, c, style = Stroke(1.2f))
 
     // upper part: eight broad flutes, a rib under the pointer
@@ -329,13 +329,13 @@ private fun DrawScope.drawKnob(value: Int) {
         val ridge = c + Offset(cos(am).toFloat() * top * 0.86f, sin(am).toFloat() * top * 0.86f)
         drawPath(
             lobe,
-            Brush.radialGradient(listOf(grey(0.07f + 0.30f * lit * lit * lit), grey(0.05f + 0.06f * lit), Color(0xFF0A0A0B)), center = ridge, radius = top * 0.42f),
+            Brush.radialGradient(listOf(grey(0.07f + 0.18f * lit * lit * lit), grey(0.05f + 0.06f * lit), Color(0xFF0A0A0B)), center = ridge, radius = top * 0.42f),
         )
     }
     // crisp highlight along the lit edge of the flutes
     drawPath(
         outline,
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f), Color.Transparent), start = c + turned(-top * 0.8f, -top, turn), end = c + turned(top * 0.3f, top * 0.3f, turn)),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.06f), Color.Transparent), start = c + turned(-top * 0.8f, -top, turn), end = c + turned(top * 0.3f, top * 0.3f, turn)),
         style = Stroke(r * 0.025f),
     )
     drawKnobPointer(value)
