@@ -1,5 +1,7 @@
 package se.jonsolberg.iridium.ui
 
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -149,7 +151,8 @@ fun PedalKnob(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.fillMaxSize()) { drawKnob(value) }
+            Spacer(Modifier.fillMaxSize().cachedDraw { drawKnob(null) })
+            Canvas(Modifier.fillMaxSize()) { drawKnobPointer(value) }
             if (dragging) {
                 Box(
                     Modifier
@@ -171,6 +174,25 @@ private val aluminium = listOf(
     Color(0xFF6F7277), Color(0xFFBFC2C6), Color(0xFFF7F7F8), Color(0xFFDADCDF),
     Color(0xFF8E9196), Color(0xFFB9BCC0), Color(0xFF75787D),
 )
+
+/**
+ * Draws [block] once into a bitmap (with room around it for soft shadows) and reuses it
+ * until the size or anything [block] reads changes, so scrolling doesn't redraw the metal.
+ */
+fun Modifier.cachedDraw(block: DrawScope.() -> Unit): Modifier = this.drawWithCache {
+    val pad = (size.minDimension * 0.2f).roundToInt()
+    val w = size.width.roundToInt().coerceAtLeast(1) + pad * 2
+    val h = size.height.roundToInt().coerceAtLeast(1) + pad * 2
+    val bmp = ImageBitmap(w, h)
+    CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(bmp), Size(w.toFloat(), h.toFloat())) {
+        translate(pad.toFloat(), pad.toFloat()) {
+            val inner = this@drawWithCache.size
+            drawContext.size = inner
+            block()
+        }
+    }
+    onDrawBehind { drawImage(bmp, topLeft = Offset(-pad.toFloat(), -pad.toFloat())) }
+}
 
 // ------------------------------------------------------------------ metal helpers
 
@@ -221,7 +243,19 @@ private fun DrawScope.chromeRing(c: Offset, rOut: Float, rIn: Float) {
     drawCircle(Color.Black.copy(alpha = 0.50f), rIn, c, style = Stroke(1f))
 }
 
-private fun DrawScope.drawKnob(value: Int) {
+/** White pointer line on the fluted part of the knob. */
+private fun DrawScope.drawKnobPointer(value: Int) {
+    val r = size.minDimension / 2f
+    val c = center
+    val pa = Math.toRadians((120f + 300f * value / 127f).toDouble())
+    val pc = cos(pa).toFloat(); val ps = sin(pa).toFloat()
+    drawLine(
+        Color(0xFFF7F5F0), c + Offset(pc * r * 0.62f, ps * r * 0.62f), c + Offset(pc * r * 0.78f, ps * r * 0.78f),
+        strokeWidth = r * 0.055f, cap = StrokeCap.Butt,
+    )
+}
+
+private fun DrawScope.drawKnob(value: Int?) {
     val r = size.minDimension / 2f
     val c = center
     // soft shadow on the enclosure
@@ -281,13 +315,7 @@ private fun DrawScope.drawKnob(value: Int) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f), Color.Transparent), start = c - Offset(top * 0.8f, top), end = c + Offset(top * 0.3f, top * 0.3f)),
         style = Stroke(r * 0.025f),
     )
-    // white pointer line on the fluted part
-    val pa = Math.toRadians((120f + 300f * value / 127f).toDouble())
-    val pc = cos(pa).toFloat(); val ps = sin(pa).toFloat()
-    drawLine(
-        Color(0xFFF7F5F0), c + Offset(pc * r * 0.62f, ps * r * 0.62f), c + Offset(pc * r * 0.78f, ps * r * 0.78f),
-        strokeWidth = r * 0.055f, cap = StrokeCap.Butt,
-    )
+    if (value != null) drawKnobPointer(value)
     // spun aluminium cap in a dark groove
     val cap = r * 0.55f
     drawCircle(Color.Black.copy(alpha = 0.85f), radius = cap * 1.07f, center = c)
@@ -353,15 +381,15 @@ fun ThreeWayToggle(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = labelStyle)
             Spacer(Modifier.height(2.dp))
-            Canvas(
+            Spacer(
                 Modifier
                     .size(width = height * 0.5f, height = height)
                     .pointerInput(Unit) {
                         detectTapGestures { off ->
                             latestSelect((off.y / size.height * 3).toInt().coerceIn(0, 2))
                         }
-                    },
-            ) { drawToggle(selected) }
+                    }.cachedDraw { drawToggle(selected) },
+            )
         }
         if (!labelsLeft) {
             Spacer(Modifier.size(6.dp))
@@ -374,11 +402,11 @@ fun ThreeWayToggle(
 @Composable
 fun MiniToggle(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val latestSelect by rememberUpdatedState(onSelect)
-    Canvas(
+    Spacer(
         modifier.pointerInput(Unit) {
             detectTapGestures { off -> latestSelect((off.y / size.height * 3).toInt().coerceIn(0, 2)) }
-        },
-    ) { drawToggle(selected) }
+        }.cachedDraw { drawToggle(selected) },
+    )
 }
 
 /** Just the footswitch (no label or LED). */
@@ -387,7 +415,7 @@ fun Stomp(onTap: () -> Unit, modifier: Modifier = Modifier, onLongPress: (() -> 
     var pressed by remember { mutableStateOf(false) }
     val tap by rememberUpdatedState(onTap)
     val long by rememberUpdatedState(onLongPress)
-    Canvas(
+    Spacer(
         modifier.pointerInput(Unit) {
             detectTapGestures(
                 onPress = {
@@ -398,8 +426,8 @@ fun Stomp(onTap: () -> Unit, modifier: Modifier = Modifier, onLongPress: (() -> 
                 onTap = { tap() },
                 onLongPress = { long?.invoke() },
             )
-        },
-    ) { drawFootswitch(pressed) }
+        }.cachedDraw { drawFootswitch(pressed) },
+    )
 }
 
 private val chrome = listOf(Color(0xFFF2F2F2), Color(0xFF8C8F94), Color(0xFFE0E0E0), Color(0xFF6B6E73), Color(0xFFF2F2F2))
@@ -477,7 +505,7 @@ fun Footswitch(
         Spacer(Modifier.height(4.dp))
         Led(ledColor, ledOn)
         Spacer(Modifier.height(gap))
-        Canvas(
+        Spacer(
             Modifier
                 .size(switchSize)
                 .pointerInput(Unit) {
@@ -490,8 +518,8 @@ fun Footswitch(
                         onTap = { tap() },
                         onLongPress = { long?.invoke() },
                     )
-                },
-        ) { drawFootswitch(pressed) }
+                }.cachedDraw { drawFootswitch(pressed) },
+        )
     }
 }
 
