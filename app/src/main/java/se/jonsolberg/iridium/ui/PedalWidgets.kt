@@ -151,8 +151,7 @@ fun PedalKnob(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Spacer(Modifier.fillMaxSize().cachedDraw { drawKnob(null) })
-            Canvas(Modifier.fillMaxSize()) { drawKnobPointer(value) }
+            Spacer(Modifier.fillMaxSize().cachedDraw { drawKnob(value) })
             if (dragging) {
                 Box(
                     Modifier
@@ -255,7 +254,7 @@ private fun DrawScope.drawKnobPointer(value: Int) {
     )
 }
 
-private fun DrawScope.drawKnob(value: Int?) {
+private fun DrawScope.drawKnob(value: Int) {
     val r = size.minDimension / 2f
     val c = center
     // soft shadow on the enclosure
@@ -273,10 +272,12 @@ private fun DrawScope.drawKnob(value: Int?) {
     rim(base * 0.92f, 20f, 50f, r * 0.03f, Color.White.copy(alpha = 0.14f))
     drawCircle(Color.Black, base, c, style = Stroke(1.2f))
 
-    // upper part: eight broad flutes, each lobe lit by its angle
+    // upper part: eight broad flutes that turn with the knob (a rib sits under the pointer);
+    // the light stays put, so the shading slides over the ribs as the knob turns
     val flutes = 8
     val top = r * 0.80f
-    fun rf(t: Double) = top * (0.93f + 0.07f * cos(flutes * t).toFloat())
+    val rot = Math.toRadians((120f + 300f * value / 127f).toDouble())
+    fun rf(t: Double) = top * (0.93f + 0.07f * cos(flutes * (t - rot)).toFloat())
     val outline = Path().apply {
         for (i in 0..240) {
             val t = i * 2.0 * Math.PI / 240
@@ -291,8 +292,8 @@ private fun DrawScope.drawKnob(value: Int?) {
     }
     drawPath(outline, Color(0xFF0E0E10))
     for (i in 0 until flutes) {
-        val a0 = (i - 0.5) * 2.0 * Math.PI / flutes
-        val a1 = (i + 0.5) * 2.0 * Math.PI / flutes
+        val a0 = rot + (i - 0.5) * 2.0 * Math.PI / flutes
+        val a1 = rot + (i + 0.5) * 2.0 * Math.PI / flutes
         val lobe = Path().apply {
             moveTo(c.x, c.y)
             for (j in 0..24) {
@@ -315,7 +316,7 @@ private fun DrawScope.drawKnob(value: Int?) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.10f), Color.Transparent), start = c - Offset(top * 0.8f, top), end = c + Offset(top * 0.3f, top * 0.3f)),
         style = Stroke(r * 0.025f),
     )
-    if (value != null) drawKnobPointer(value)
+    drawKnobPointer(value)
     // spun aluminium cap in a dark groove
     val cap = r * 0.55f
     drawCircle(Color.Black.copy(alpha = 0.85f), radius = cap * 1.07f, center = c)

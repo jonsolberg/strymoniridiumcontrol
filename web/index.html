@@ -33,82 +33,39 @@ select,input[type=text],input[type=number]{border:1px solid var(--line);backgrou
 @media (prefers-color-scheme:dark){.notice{background:#2c2413;color:#f0d49a;border-color:#5a4718}}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
 @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-/* ---- realistic pedal parts (same look as the Android app) ---- */
-.pd{position:relative;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;--k:clamp(50px,12vw,70px);--fs:clamp(54px,12vw,66px)}
-.pd *{box-sizing:border-box}
-.pd i{display:block;font-style:normal}
-.knob{display:flex;flex-direction:column;align-items:center;cursor:grab;outline:none;position:relative;touch-action:none}
-.knob.drag{cursor:grabbing}
-.kv{width:var(--k);height:var(--k);position:relative}
-.rk,.rk i{position:absolute;border-radius:50%}
-.rk{inset:0}
-.rk .sh{inset:1.5%;background:rgba(0,0,0,.55);transform:translate(2%,5%);filter:blur(1.5px)}
-.rk .sk{inset:1.5%;background:radial-gradient(circle,#2a2a2c,#070708 72%)}
-.rk .kn{inset:1.5%;background:repeating-conic-gradient(#3b3b3e 0 2.4deg,transparent 2.4deg 7.5deg);
-  -webkit-mask:radial-gradient(closest-side,transparent 87%,#000 88% 99%,transparent 100%);mask:radial-gradient(closest-side,transparent 87%,#000 88% 99%,transparent 100%)}
-.rk .pt{left:50%;top:50%;width:50%;height:7%;margin-top:-3.5%;transform-origin:0 50%;border-radius:0}
-.rk .pt::after{content:"";position:absolute;left:66%;right:5%;top:0;bottom:0;border-radius:99px;background:#f7f5f0}
-.rk .cap{inset:20%;box-shadow:0 0 0 1.5px rgba(0,0,0,.6);
-  background:radial-gradient(circle at 32% 32%,rgba(255,255,255,.38),transparent 62%),
-    repeating-radial-gradient(circle,transparent 0 16%,rgba(0,0,0,.05) 16.5% 17%),
-    conic-gradient(from 45deg,#e9eaec,#9ea1a6,#f6f6f7,#8d9095,#e2e3e5,#a4a7ac,#e9eaec)}
-/* black knob (Terraform) */
-.rk.blk .sk{background:radial-gradient(circle,#2c2c2f,#060607 72%)}
-.rk.blk .kn{background:repeating-conic-gradient(#333336 0 2.6deg,transparent 2.6deg 10deg);
-  -webkit-mask:radial-gradient(closest-side,transparent 85%,#000 86% 99%,transparent 100%);mask:radial-gradient(closest-side,transparent 85%,#000 86% 99%,transparent 100%)}
-.rk.blk .face{inset:10%;background:radial-gradient(circle at 25% 20%,#3a3a3e,#0d0d0f 85%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.rk.blk .pt{height:8%;margin-top:-4%}
-.rk.blk .pt::after{left:30%;right:22%}
-.bub{position:absolute;left:50%;top:calc(var(--k) / 2);transform:translate(-50%,-50%);background:rgba(16,16,16,.9);color:#fff;
+/* ---- the pedal, laid out and drawn like the Android app (positions measured from the real Iridium) ---- */
+.pedal{position:relative;width:100%;max-width:430px;margin:0 auto;aspect-ratio:476/545;container-type:inline-size;
+  user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;color:#f1eee8}
+.pedal canvas{display:block;position:absolute;pointer-events:none}
+.pedal .jacks{left:0;top:0;width:100%;height:5.12cqw}
+.pedal .plate{position:absolute;left:0;right:0;top:3.2cqw;bottom:0;border-radius:3cqw;
+  box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 0 0 1.2px rgba(255,255,255,.06);
+  background:linear-gradient(rgba(255,255,255,.09),transparent 2.5%,transparent 96%,rgba(0,0,0,.35)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#1d1d1f,#19191a,#151516)}
+.at{position:absolute;left:calc(var(--x) * 100%);top:calc(var(--y) * 100%);transform:translate(-50%,-50%)}
+.pedal .knob{width:19.5cqw;height:19.5cqw;cursor:grab;outline:none;touch-action:none;border-radius:50%}
+.pedal .knob.drag{cursor:grabbing}
+.pedal .knob canvas,.pedal .tg canvas,.pedal .rfs canvas{inset:-12%;width:124%;height:124%}
+.pedal .knob:focus-visible{box-shadow:0 0 0 2px #7ab8ff}
+.bub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(16,16,16,.9);color:#fff;
   font:700 13px/1.3 system-ui,sans-serif;padding:2px 7px;border-radius:6px;opacity:0;pointer-events:none;white-space:nowrap;z-index:3;transition:opacity .12s}
 .knob.drag .bub,.knob:hover .bub,.knob:focus-visible .bub{opacity:1}
-.knob:focus-visible .kv{filter:drop-shadow(0 0 5px rgba(120,180,255,.9))}
-.knob b{margin-top:5px;font:500 12px/1 system-ui,sans-serif;letter-spacing:.12em;white-space:nowrap}
-/* chrome nut, footswitch */
-.nut{border-radius:50%;background:conic-gradient(#f2f2f2,#8c8f94,#e0e0e0,#6b6e73,#f2f2f2)}
-.rfs{width:var(--fs);height:var(--fs);border:0;padding:0;margin:0;background:none;position:relative;cursor:pointer;border-radius:50%;flex:none}
-.rfs i{position:absolute;border-radius:50%;transition:transform .06s}
-.rfs .sh{inset:1%;background:rgba(0,0,0,.5);transform:translate(2%,4%);filter:blur(1.5px)}
-.rfs .ring{inset:2%}
-.rfs .well{inset:11%;background:#1c1d20}
-.rfs .c1{inset:15%;background:conic-gradient(#bfc2c6,#f7f7f7,#7d8085,#ededed,#bfc2c6)}
-.rfs .c2{inset:24%;background:radial-gradient(circle at 35% 35%,#fdfdfd,#a9acb1 75%);box-shadow:0 0 0 1.2px rgba(0,0,0,.18)}
-.rfs:active .c1,.rfs:active .c2,.rfs.down .c1,.rfs.down .c2{transform:scale(.9)}
-.rfs:focus-visible{outline:2px solid #7ab8ff;outline-offset:3px}
-/* LEDs */
-.rled{width:16px;height:16px;position:relative;flex:none;--c:#ff3b30}
+.lab{font:600 3.1cqw/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.2cqw;white-space:nowrap;pointer-events:none}
+.pedal .tg{width:6cqw;height:13cqw;cursor:pointer}
+.opt{position:absolute;top:calc(var(--y) * 100%);transform:translateY(-50%);font:400 2.9cqw/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  letter-spacing:.2cqw;color:#9c9890;cursor:pointer;white-space:nowrap;padding:.4cqw 0}
+.opt.on{color:#f1eee8;font-weight:700}
+#ampL .opt{right:63.5%}
+#cabL .opt{left:65.5%}
+.rled{width:5cqw;height:5cqw;--c:#ff3b30}
 .rled::after{content:"";position:absolute;inset:30%;border-radius:50%;background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.rled.on::after{background:radial-gradient(circle,#fff,var(--c) 85%);box-shadow:0 0 6px 3px color-mix(in srgb,var(--c) 60%,transparent)}
-.rled.tf::after{inset:26%;background:radial-gradient(circle at 35% 35%,#dadce0,#6e7176 90%);box-shadow:0 0 0 2px #8d9095}
-.rled.tf.on::after{background:radial-gradient(circle,#fff,var(--c) 85%);box-shadow:0 0 0 2px #8d9095,0 0 8px 4px color-mix(in srgb,var(--c) 70%,transparent)}
-/* mini toggles */
-.tg{position:relative;cursor:pointer;flex:none}
-.tg i{position:absolute;border-radius:50%}
-.tg .lev{border-radius:99px}
-.tgl{display:flex;flex-direction:column;justify-content:space-evenly;font:11px/13px system-ui,sans-serif}
-.tgl span{cursor:pointer;opacity:.62}
-.tgl span.on{opacity:1;font-weight:700}
-/* Iridium face */
-/* sized by its contents like the app (no fixed aspect ratio): knobs about 17% of the face's width */
-.pedal.pd{border-radius:22px;padding:14px 8px 16px;width:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-start;--k:clamp(52px,16.5vw,72px);--fs:calc(var(--k) * .95);color:#f1eee8;box-shadow:0 12px 28px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(255,255,255,.07);
-  background:radial-gradient(ellipse at 30% 8%,rgba(255,255,255,.05),transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(160deg,#242426,#1a1a1c 50%,#141415)}
-.ir-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;justify-items:center}
-.ir-row:first-child{position:relative;z-index:2}
-.ir-row2{margin-top:calc(var(--k) * -.12)}
-.ir-row2 .low{margin-top:calc(var(--k) * .45)}
-.lab{font:500 12px/1 system-ui,sans-serif;letter-spacing:.12em;color:#f1eee8}
-.tgw{display:flex;align-items:flex-end;gap:6px;padding-top:2px}
-.tgw .tt{display:flex;flex-direction:column;align-items:center;gap:4px}
-.tgl{color:#f1eee8}
-.tgl.left{text-align:right}
-.ir-foot{display:grid;grid-template-columns:1fr 2fr 1fr;align-items:start;justify-items:center;margin-top:calc(var(--k) * .12 + 6px);position:relative}
-.fsc{display:flex;flex-direction:column;align-items:center}
-.fsc .rled{margin:4px 0 calc(var(--k) * .45)}
-.irmid{padding-top:14px;text-align:center;justify-self:stretch;display:flex;flex-direction:column;align-items:center}
-.irmid .brand{display:flex;align-items:center;justify-content:center;gap:6px;font:13px system-ui,sans-serif;color:#f1eee8}
-.irmid .brand::before,.irmid .brand::after{content:"";width:18px;height:1px;background:#f1eee8}
-.irmid .st{margin-top:8px;font:11px system-ui,sans-serif;letter-spacing:.06em;color:#9c9890}
-.irmid .hint{margin-top:calc(var(--k) * .5);font:10px system-ui,sans-serif;color:rgba(156,152,144,.6)}
+.rled.on::after{inset:30%;background:radial-gradient(circle,#fff,var(--c) 95%);box-shadow:0 0 1.2cqw .6cqw color-mix(in srgb,var(--c) 60%,transparent)}
+.rfs{width:20cqw;height:20cqw;border:0;padding:0;margin:0;background:none;cursor:pointer;border-radius:50%}
+.rfs:focus-visible{outline:2px solid #7ab8ff;outline-offset:3px}
+.brand{display:flex;align-items:center;gap:1.5cqw;font:400 2.9cqw/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.2cqw;white-space:nowrap;pointer-events:none}
+.brand::before,.brand::after{content:"";width:6cqw;height:1px;background:#f1eee8}
+.pedal-info{text-align:center;margin-top:8px;font-size:12px;color:var(--muted)}
 .desc{font-size:12.5px;color:var(--muted);margin-top:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{padding:4px 12px;font-size:13px}
@@ -156,25 +113,36 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin:20px 0}
 
 <div class="grid">
 <div>
-  <div class="pedal pd" id="pedal">
-    <div class="ir-row">
-      <div class="knob" tabindex="0" data-k="drive" aria-label="DRIVE"><div class="kv"></div><span class="bub"></span><b>DRIVE</b></div>
-      <div class="tgw"><div class="tgl left" id="ampL"></div><div class="tt"><b class="lab">AMP</b><div id="ampT"></div></div></div>
-      <div class="tgw"><div class="tt"><b class="lab">CAB</b><div id="cabT"></div></div><div class="tgl" id="cabL"></div></div>
-      <div class="knob" tabindex="0" data-k="level" aria-label="LEVEL"><div class="kv"></div><span class="bub"></span><b>LEVEL</b></div>
-    </div>
-    <div class="ir-row ir-row2">
-      <div class="knob low" tabindex="0" data-k="bass" aria-label="BASS"><div class="kv"></div><span class="bub"></span><b>BASS</b></div>
-      <div class="knob" tabindex="0" data-k="middle" aria-label="MIDDLE"><div class="kv"></div><span class="bub"></span><b>MIDDLE</b></div>
-      <div class="knob" tabindex="0" data-k="treble" aria-label="TREBLE"><div class="kv"></div><span class="bub"></span><b>TREBLE</b></div>
-      <div class="knob low" tabindex="0" data-k="room" aria-label="ROOM"><div class="kv"></div><span class="bub"></span><b>ROOM</b></div>
-    </div>
-    <div class="ir-foot">
-      <div class="fsc"><b class="lab">FAV</b><div class="rled" id="ledFav"></div><button class="rfs" id="fsFav" title="FAV – recall or leave the favorite"><i class="sh"></i><i class="ring nut"></i><i class="well"></i><i class="c1"></i><i class="c2"></i></button></div>
-      <div class="irmid"><div class="brand">amp &amp; ir cab</div><div class="st" id="irState"></div><div class="hint">drag a knob, or use the wheel or arrow keys</div></div>
-      <div class="fsc"><b class="lab">ON</b><div class="rled" id="ledOn"></div><button class="rfs" id="fsOn" title="ON / bypass"><i class="sh"></i><i class="ring nut"></i><i class="well"></i><i class="c1"></i><i class="c2"></i></button></div>
+  <div class="pedal" id="pedal">
+    <canvas class="jacks" id="jacks"></canvas>
+    <div class="plate">
+      <div class="knob at" style="--x:0.143;--y:0.152" tabindex="0" data-k="drive" aria-label="DRIVE"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.143;--y:0.27">DRIVE</b>
+      <div class="knob at" style="--x:0.857;--y:0.152" tabindex="0" data-k="level" aria-label="LEVEL"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.857;--y:0.27">LEVEL</b>
+      <div class="knob at" style="--x:0.367;--y:0.338" tabindex="0" data-k="middle" aria-label="MIDDLE"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.367;--y:0.456">MIDDLE</b>
+      <div class="knob at" style="--x:0.633;--y:0.338" tabindex="0" data-k="treble" aria-label="TREBLE"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.633;--y:0.456">TREBLE</b>
+      <div class="knob at" style="--x:0.143;--y:0.408" tabindex="0" data-k="bass" aria-label="BASS"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.143;--y:0.526">BASS</b>
+      <div class="knob at" style="--x:0.857;--y:0.408" tabindex="0" data-k="room" aria-label="ROOM"><canvas></canvas><span class="bub"></span></div>
+      <b class="lab at" style="--x:0.857;--y:0.526">ROOM</b>
+      <b class="lab at" style="--x:.424;--y:.092">AMP</b>
+      <b class="lab at" style="--x:.553;--y:.092">CAB</b>
+      <div class="tg at" id="ampT" style="--x:.424;--y:.160" title="Amp: round, chime, punch"><canvas></canvas></div>
+      <div class="tg at" id="cabT" style="--x:.553;--y:.160" title="Cab: a, b, c"><canvas></canvas></div>
+      <div id="ampL"></div><div id="cabL"></div>
+      <b class="lab at" style="--x:.178;--y:.606">FAV</b>
+      <b class="lab at" style="--x:.822;--y:.606">ON</b>
+      <div class="rled at" id="ledFav" style="--x:.178;--y:.668"></div>
+      <div class="rled at" id="ledOn" style="--x:.822;--y:.668"></div>
+      <div class="brand at" style="--x:.5;--y:.690">amp &amp; ir cab</div>
+      <button class="rfs at" id="fsFav" style="--x:.178;--y:.832" title="FAV – recall or leave the favorite"><canvas></canvas></button>
+      <button class="rfs at" id="fsOn" style="--x:.822;--y:.832" title="ON / bypass"><canvas></canvas></button>
     </div>
   </div>
+  <div class="pedal-info"><span id="irState"></span> · drag a knob, or use the wheel or arrow keys</div>
 
   <div class="card" style="margin-top:14px">
     <h2>Live edit</h2>
@@ -344,43 +312,145 @@ function onMidi(e) {
 /* ---------------------------------------------------------------- knobs */
 const KNOBS = [['DRIVE', 'drive', CC.DRIVE], ['LEVEL', 'level', CC.LEVEL], ['BASS', 'bass', CC.BASS],
                ['MIDDLE', 'middle', CC.MIDDLE], ['TREBLE', 'treble', CC.TREBLE], ['ROOM', 'room', CC.ROOM]];
-/* ---- realistic pedal parts (same look as the Android app) ---- */
-const ART = {
-  /** knob art; v 0..127. Angle as in the app: 120° + 300°·v/127, clockwise from the right. */
-  knob(v, black) {
-    const a = 120 + 300 * v / 127;
-    return black
-      ? `<div class="rk blk"><i class="sh"></i><i class="sk"></i><i class="kn"></i><i class="face"></i><i class="pt" style="transform:rotate(${a.toFixed(1)}deg)"></i></div>`
-      : `<div class="rk"><i class="sh"></i><i class="sk"></i><i class="kn"></i><i class="pt" style="transform:rotate(${a.toFixed(1)}deg)"></i><i class="cap"></i></div>`;
-  },
-  fsInner: '<i class="sh"></i><i class="ring nut"></i><i class="well"></i><i class="c1"></i><i class="c2"></i>',
-  /** vertical three-way mini toggle, pos 0 (up) .. 2 (down), h = height in px */
-  toggle3(pos, h) {
-    const w = h * 0.5, cx = w / 2, cy = h / 2, nut = w * 0.72, inner = w * 0.40;
-    let s = `<i class="nut" style="left:${cx - nut / 2}px;top:${cy - nut / 2 + w * 0.05}px;width:${nut}px;height:${nut}px;filter:brightness(0) opacity(.5);"></i>`
-      + `<i class="nut" style="left:${cx - nut / 2}px;top:${cy - nut / 2}px;width:${nut}px;height:${nut}px"></i>`
-      + `<i style="left:${cx - inner / 2}px;top:${cy - inner / 2}px;width:${inner}px;height:${inner}px;background:#2b2c2f"></i>`;
-    if (pos === 1) {
-      const b = w * 0.34;
-      s += `<i style="left:${cx - b / 2}px;top:${cy - b / 2}px;width:${b}px;height:${b}px;background:radial-gradient(circle,#fff,#8a8d92 90%)"></i>`;
-    } else {
-      const ty = pos === 0 ? h * 0.16 : h * 0.84, lw = w * 0.14, b = w * 0.24;
-      s += `<i class="lev" style="left:${cx - lw / 2}px;top:${Math.min(ty, cy) - lw / 2}px;width:${lw}px;height:${Math.abs(cy - ty) + lw}px;background:linear-gradient(90deg,#e0e0e0,#7b7e83)"></i>`
-        + `<i style="left:${cx - b / 2}px;top:${ty - b / 2}px;width:${b}px;height:${b}px;background:radial-gradient(circle,#fff,#9a9da2 90%)"></i>`;
+/* ---- pedal parts, drawn like the Android app (same shapes and lighting) ---- */
+const PAINT = (() => {
+  const LIGHT = -125 * Math.PI / 180; // light from the upper left
+  const lit = a => (Math.cos(a - LIGHT) + 1) / 2;
+  const grey = (v, al = 1) => { const x = Math.max(0, Math.min(1, v)); return `rgba(${Math.round(x * 250)},${Math.round(x * 252)},${Math.round(x * 255)},${al})`; };
+  const rgba = (c, al) => `rgba(${c[0]},${c[1]},${c[2]},${al})`;
+  const W = [255, 255, 255], B = [0, 0, 0];
+  const rad = d => d * Math.PI / 180;
+  function lin(ctx, x0, y0, x1, y1, cols) { const g = ctx.createLinearGradient(x0, y0, x1, y1); cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c)); return g; }
+  function radial(ctx, x, y, r, cols) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); cols.forEach((c, i) => g.addColorStop(i / (cols.length - 1), c)); return g; }
+  function circle(ctx, x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, Math.max(0, r), 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill(); }
+  function ring(ctx, x, y, r, stroke, w) { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.strokeStyle = stroke; ctx.lineWidth = w; ctx.stroke(); }
+  function arc(ctx, x, y, r, startDeg, sweepDeg, col, w) { ctx.beginPath(); ctx.arc(x, y, r, rad(startDeg), rad(startDeg + sweepDeg)); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt'; }
+  function wedge(ctx, x, y, r, startDeg, sweepDeg, col) { ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, rad(startDeg), rad(startDeg + sweepDeg)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); }
+
+  /** Chamfered hex nut: six outer faces lit by their angle, soft top face. */
+  function hexNut(ctx, cx, cy, r, rotDeg) {
+    const pt = (i, k) => { const t = rad(rotDeg + 60 * i); return [cx + r * k * Math.cos(t), cy + r * k * Math.sin(t)]; };
+    const poly = k => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const q = pt(i, k); i ? ctx.lineTo(...q) : ctx.moveTo(...q); } ctx.closePath(); };
+    poly(1); ctx.strokeStyle = rgba(B, .45); ctx.lineWidth = r * .10; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = pt(i, 1), b = pt(i + 1, 1), bi = pt(i + 1, .84), ai = pt(i, .84), l = lit(rad(rotDeg + 60 * i + 30));
+      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...bi); ctx.lineTo(...ai); ctx.closePath();
+      ctx.fillStyle = grey(.42 + .55 * l * l); ctx.fill();
     }
-    return `<div class="tg" style="width:${w}px;height:${h}px">${s}</div>`;
-  },
-  /** horizontal two-way mini toggle; left = true points left */
-  toggle2(left, w, h) {
-    const c = h * 0.62, cx = w / 2, cy = h / 2, nut = c * 0.84, inner = c * 0.48, lw = c * 0.22, b = c * 0.4;
-    const tx = left ? w * 0.14 : w * 0.86;
-    return `<div class="tg" style="width:${w}px;height:${h}px">`
-      + `<i class="nut" style="left:${cx - nut / 2}px;top:${cy - nut / 2}px;width:${nut}px;height:${nut}px"></i>`
-      + `<i style="left:${cx - inner / 2}px;top:${cy - inner / 2}px;width:${inner}px;height:${inner}px;background:#2b2c2f"></i>`
-      + `<i class="lev" style="left:${Math.min(tx, cx) - lw / 2}px;top:${cy - lw / 2}px;width:${Math.abs(cx - tx) + lw}px;height:${lw}px;background:linear-gradient(#e0e0e0,#7b7e83)"></i>`
-      + `<i style="left:${tx - b / 2}px;top:${cy - b / 2}px;width:${b}px;height:${b}px;background:radial-gradient(circle,#fff,#9a9da2 90%)"></i></div>`;
-  },
-};
+    poly(.84); ctx.fillStyle = lin(ctx, cx - r, cy - r, cx + r, cy + r, [grey(.93), grey(.74), grey(.86), grey(.66)]); ctx.fill();
+    poly(1); ctx.strokeStyle = rgba(B, .35); ctx.lineWidth = 1; ctx.stroke();
+  }
+  /** Polished ring with a rounded profile. */
+  function chromeRing(ctx, cx, cy, rOut, rIn) {
+    const mid = (rOut + rIn) / 2, w = rOut - rIn;
+    ring(ctx, cx, cy, mid, lin(ctx, cx - rOut, cy - rOut, cx + rOut, cy + rOut, [grey(.90), grey(.62), grey(.80), grey(.50)]), w);
+    arc(ctx, cx, cy, mid + w * .18, 190, 80, rgba(W, .85), w * .30);
+    arc(ctx, cx, cy, mid + w * .18, 175, 110, rgba(W, .25), w * .45);
+    arc(ctx, cx, cy, mid - w * .20, 15, 70, rgba(W, .55), w * .25);
+    arc(ctx, cx, cy, mid - w * .15, 200, 60, rgba(B, .25), w * .30);
+    ring(ctx, cx, cy, rOut, rgba(B, .40), 1); ring(ctx, cx, cy, rIn, rgba(B, .50), 1);
+  }
+
+  /** Knob, v 0..127: smooth glossy base, eight ribs that turn with the knob, spun aluminium cap. */
+  function knob(ctx, S, v) {
+    const r = S / 2, cx = r, cy = r;
+    circle(ctx, cx, cy + r * .10, r * 1.0, radial(ctx, cx, cy + r * .10, r * 1.0, [rgba(B, .65), rgba(B, 0)]));
+    const base = r * .97;
+    circle(ctx, cx, cy, base, radial(ctx, cx, cy, base, ['#151517', '#0c0c0d', '#1a1a1c', '#040404']));
+    arc(ctx, cx, cy, base * .93, 195, 70, rgba(W, .35), r * .05);
+    arc(ctx, cx, cy, base * .93, 180, 100, rgba(W, .07), r * .10);
+    arc(ctx, cx, cy, base * .92, 20, 50, rgba(W, .14), r * .03);
+    ring(ctx, cx, cy, base, '#000', 1.2);
+    const flutes = 8, top = r * .80, rot = rad(120 + 300 * v / 127);
+    const rf = t => top * (.93 + .07 * Math.cos(flutes * (t - rot)));
+    const outline = () => { ctx.beginPath(); for (let i = 0; i <= 240; i++) { const t = i * 2 * Math.PI / 240; const x = cx + Math.cos(t) * rf(t), y = cy + Math.sin(t) * rf(t); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+    for (let k = 1; k <= 4; k++) { ctx.save(); ctx.translate(0, r * .018 * k); outline(); ctx.fillStyle = rgba(B, .22); ctx.fill(); ctx.restore(); }
+    outline(); ctx.fillStyle = '#0e0e10'; ctx.fill();
+    for (let i = 0; i < flutes; i++) {
+      const a0 = rot + (i - .5) * 2 * Math.PI / flutes, a1 = rot + (i + .5) * 2 * Math.PI / flutes, am = (a0 + a1) / 2, l = lit(am);
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let j = 0; j <= 24; j++) { const t = a0 + (a1 - a0) * j / 24; ctx.lineTo(cx + Math.cos(t) * rf(t), cy + Math.sin(t) * rf(t)); }
+      ctx.closePath();
+      ctx.fillStyle = radial(ctx, cx + Math.cos(am) * top * .86, cy + Math.sin(am) * top * .86, top * .42, [grey(.07 + .30 * l * l * l), grey(.05 + .06 * l), '#0a0a0b']);
+      ctx.fill();
+    }
+    outline(); ctx.strokeStyle = lin(ctx, cx - top * .8, cy - top, cx + top * .3, cy + top * .3, [rgba(W, .55), rgba(W, .10), rgba(W, 0)]); ctx.lineWidth = r * .025; ctx.stroke();
+    // pointer
+    const pc = Math.cos(rot), ps = Math.sin(rot);
+    ctx.beginPath(); ctx.moveTo(cx + pc * r * .62, cy + ps * r * .62); ctx.lineTo(cx + pc * r * .78, cy + ps * r * .78);
+    ctx.strokeStyle = '#f7f5f0'; ctx.lineWidth = r * .055; ctx.stroke();
+    // cap
+    const cap = r * .55;
+    circle(ctx, cx, cy, cap * 1.07, rgba(B, .85));
+    circle(ctx, cx, cy, cap, lin(ctx, cx - cap, cy + cap, cx + cap, cy - cap, [grey(.66), grey(.52), grey(.68)]));
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, cap, 0, 2 * Math.PI); ctx.clip();
+    for (const [w, al] of [[50, .08], [32, .12], [18, .18], [8, .26], [3, .30]]) { wedge(ctx, cx, cy, cap, 225 - w / 2, w, rgba(W, al)); wedge(ctx, cx, cy, cap, 45 - w / 2, w, rgba(W, al * .8)); }
+    for (const [w, al] of [[40, .06], [18, .10]]) { wedge(ctx, cx, cy, cap, 135 - w / 2, w, rgba(B, al)); wedge(ctx, cx, cy, cap, 315 - w / 2, w, rgba(B, al)); }
+    ctx.restore();
+    for (let k = 1; k <= 14; k++) ring(ctx, cx, cy, cap * k / 15, rgba(B, k % 2 ? .015 : .03), .6);
+    arc(ctx, cx, cy, cap * .985, 190, 90, rgba(W, .6), 1.4);
+    ring(ctx, cx, cy, cap, rgba(B, .35), .8);
+  }
+
+  /** Mini toggle from above, pos 0 (up) .. 2 (down). */
+  function toggle(ctx, w, h, pos) {
+    const cx = w / 2, cy = h / 2, r = w * .48;
+    circle(ctx, cx, cy + r * .15, r * 1.04, radial(ctx, cx, cy + r * .15, r * 1.04, [rgba(B, .6), rgba(B, 0)]));
+    hexNut(ctx, cx, cy, r, 0);
+    chromeRing(ctx, cx, cy, r * .80, r * .62);
+    circle(ctx, cx, cy, r * .62, '#1b1b1d');
+    chromeRing(ctx, cx, cy, r * .56, r * .40);
+    circle(ctx, cx, cy, r * .40, radial(ctx, cx, cy, r * .40, ['#000', '#151517']));
+    const ty = pos === 0 ? h * .15 : pos === 2 ? h * .85 : cy, lw = r * .34;
+    if (pos !== 1) {
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cx + r * .06, cy + r * .08); ctx.lineTo(cx + r * .06, ty + r * .08); ctx.strokeStyle = rgba(B, .4); ctx.lineWidth = lw; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, ty); ctx.strokeStyle = lin(ctx, cx - lw / 2, 0, cx + lw / 2, 0, [grey(.45), grey(.97), grey(.70), grey(.40)]); ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    const ball = r * .29;
+    circle(ctx, cx + r * .04, ty + r * .06, ball * 1.08, rgba(B, .45));
+    circle(ctx, cx, ty, ball, radial(ctx, cx - ball * .35, ty - ball * .35, ball * 1.4, ['#fff', grey(.80), grey(.45)]));
+    ctx.strokeStyle = rgba(B, .40); ctx.lineWidth = 1;
+    for (let i = 0; i < 12; i++) { const t = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(cx + Math.cos(t) * ball * .40, ty + Math.sin(t) * ball * .40); ctx.lineTo(cx + Math.cos(t) * ball * .90, ty + Math.sin(t) * ball * .90); ctx.stroke(); }
+    circle(ctx, cx, ty, ball * .32, grey(.88));
+  }
+
+  /** Footswitch: polished hex nut, round collar with a notch, flat matte-grey cap. */
+  function footswitch(ctx, S, pressed) {
+    const r = S * .40, cx = S / 2, cy = S / 2;
+    circle(ctx, cx, cy + r * .12, r * 1.2, radial(ctx, cx, cy + r * .12, r * 1.2, [rgba(B, .65), rgba(B, 0)]));
+    hexNut(ctx, cx, cy, r, 8);
+    chromeRing(ctx, cx, cy, r * .84, r * .60);
+    circle(ctx, cx, cy, r * .60, '#101012');
+    ctx.fillStyle = '#1a1a1c'; ctx.fillRect(cx - r * .05, cy - r * .80, r * .10, r * .10);
+    const ccy = cy + (pressed ? r * .02 : 0), capR = r * .535;
+    circle(ctx, cx, ccy, capR, lin(ctx, cx - capR, ccy - capR, cx + capR, ccy + capR, [grey(.74), grey(.62), grey(.55)]));
+    arc(ctx, cx, ccy, capR * .96, 190, 90, rgba(W, pressed ? .25 : .55), r * .04);
+    arc(ctx, cx, ccy, capR * .97, 10, 120, rgba(B, .35), r * .04);
+    if (pressed) circle(ctx, cx, ccy, capR, rgba(B, .12));
+  }
+
+  /** Jack tops behind the pedal. */
+  function jacks(ctx, w, h, xs, jw) {
+    for (const fx of xs) {
+      const x = w * fx - jw / 2, y = h * .15;
+      ctx.fillStyle = lin(ctx, x, 0, x + jw, 0, ['#5e6064', '#c9cbce', '#8a8d91', '#4a4c50']);
+      ctx.beginPath(); ctx.roundRect(x, y, jw, h * 2, jw * .18); ctx.fill();
+    }
+  }
+
+  /** Size a canvas to its CSS box (sharp on high-DPI screens) and draw into it. */
+  function paint(cv, fn) {
+    const b = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(b.width * d)), h = Math.max(1, Math.round(b.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    fn(ctx, w, h, d);
+  }
+  return { knob, toggle, footswitch, jacks, paint };
+})();
+
 /** Drag (up/right = more), wheel, arrow keys and double-click for a knob element with data-k. */
 function wireKnob(el, get, set, centre) {
   let y0 = 0, x0 = 0, v0 = 0, drag = false;
@@ -415,7 +485,6 @@ function buildKnobs() {
   $('ampL').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) setAmp(+t.dataset.i + 1); });
   $('cabL').addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) setCab(((sound.cab / 3) | 0) * 3 + +t.dataset.i); });
 }
-const toggleH = () => Math.max(60, $('pedal').querySelector('.kv').getBoundingClientRect().width || 60);
 
 /* ---------------------------------------------------------------- switches and live edit */
 function setAmp(a) {
@@ -551,16 +620,26 @@ async function importFile(f, quiet) {
 }
 
 /* ---------------------------------------------------------------- drawing */
-function render() {
+/** Canvases are 124% of their element (room for soft shadows); draw in the element's own box. */
+function paintPart(cv, fn) {
+  PAINT.paint(cv, (ctx, w, h) => { const iw = w / 1.24, ih = h / 1.24; ctx.translate(iw * .12, ih * .12); fn(ctx, iw, ih); });
+}
+let fsDown = { fsFav: false, fsOn: false };
+function drawPedal() {
   document.querySelectorAll('#pedal .knob').forEach(el => {
-    const key = el.dataset.k; el.querySelector('.kv').innerHTML = ART.knob(sound[key]); el.querySelector('.bub').textContent = pct(sound[key]) + '%';
+    const key = el.dataset.k;
+    paintPart(el.querySelector('canvas'), (ctx, w) => PAINT.knob(ctx, w, sound[key]));
+    el.querySelector('.bub').textContent = pct(sound[key]) + '%';
   });
-  const th = toggleH();
-  $('ampT').innerHTML = ART.toggle3(sound.amp - 1, th);
-  $('cabT').innerHTML = ART.toggle3(sound.cab % 3, th);
-  $('ampL').style.height = $('cabL').style.height = th + 'px';
-  $('ampL').innerHTML = AMPS.map((a, i) => `<span data-i="${i}" class="${i === sound.amp - 1 ? 'on' : ''}">${a}</span>`).join('');
-  $('cabL').innerHTML = ['a', 'b', 'c'].map((a, i) => `<span data-i="${i}" class="${i === sound.cab % 3 ? 'on' : ''}">${a}</span>`).join('');
+  paintPart($('ampT').querySelector('canvas'), (ctx, w, h) => PAINT.toggle(ctx, w, h, sound.amp - 1));
+  paintPart($('cabT').querySelector('canvas'), (ctx, w, h) => PAINT.toggle(ctx, w, h, sound.cab % 3));
+  for (const id of ['fsFav', 'fsOn']) paintPart($(id).querySelector('canvas'), (ctx, w) => PAINT.footswitch(ctx, w, fsDown[id]));
+  PAINT.paint($('jacks'), (ctx, w, h) => PAINT.jacks(ctx, w, h, [0.27, 0.45, 0.62, 0.83], w * 0.075));
+}
+function render() {
+  drawPedal();
+  $('ampL').innerHTML = AMPS.map((a, i) => `<span class="opt ${i === sound.amp - 1 ? 'on' : ''}" data-i="${i}" style="--y:${(0.125 + i * 0.040).toFixed(3)}">${a}</span>`).join('');
+  $('cabL').innerHTML = ['a', 'b', 'c'].map((a, i) => `<span class="opt ${i === sound.cab % 3 ? 'on' : ''}" data-i="${i}" style="--y:${(0.125 + i * 0.040).toFixed(3)}">${a}</span>`).join('');
   $('irState').textContent = (sound.ampDisabled ? 'amp off' : AMPS[sound.amp - 1]) + ' · ' + cabName(sound.cab) + ' · ' + ROOMS[sound.roomSize - 1].toLowerCase() + ' room';
   $('ledOn').classList.toggle('on', engaged); $('ledFav').classList.toggle('on', favLit);
   chips($('chRoom'), ROOMS, sound.roomSize - 1, i => setVal(CC.ROOM_SIZE, i + 1));
@@ -581,6 +660,12 @@ $('selCh').value = channel;
 $('selCh').onchange = e => { channel = +e.target.value; LS.set('channel', channel); };
 $('selOut').onchange = usePorts; $('selIn').onchange = usePorts;
 $('btnConnect').onclick = connect;
+for (const id of ['fsFav', 'fsOn']) {
+  const set = v => { if (fsDown[id] !== v) { fsDown[id] = v; drawPedal(); } };
+  $(id).addEventListener('pointerdown', () => set(true));
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $(id).addEventListener(ev, () => set(false));
+}
+new ResizeObserver(() => drawPedal()).observe($('pedal'));
 $('fsOn').onclick = () => { onSentAt = Date.now(); engaged = !engaged; cc(CC.BYPASS, engaged ? 127 : 0); render(); };
 $('fsFav').onclick = async () => { favSentAt = Date.now(); favLit = !favLit; render(); cc(CC.FAV, 127); await sleep(80); cc(CC.FAV, 0); };
 $('btnPrev').onclick = () => step(-1); $('btnNext').onclick = () => step(1);
