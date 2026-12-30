@@ -508,10 +508,10 @@ private fun DrawScope.drawFootswitch(pressed: Boolean) {
     chromeRing(c, r * 0.84f, r * 0.60f)
     drawCircle(Color(0xFF101012), r * 0.60f, c)
     drawRect(Color(0xFF1A1A1C), topLeft = Offset(c.x - r * 0.05f, c.y - r * 0.80f), size = Size(r * 0.10f, r * 0.10f))
-    // cap: flat matte grey, sitting low-left; lower still when pressed
-    val drop = if (pressed) r * 0.05f else 0f
-    val capC = c + Offset(-r * 0.02f, r * 0.04f + drop)
-    val capR = r * 0.47f
+    // cap: flat matte grey, centred in the collar; moves down a little when pressed
+    val drop = if (pressed) r * 0.02f else 0f
+    val capC = c + Offset(0f, drop)
+    val capR = r * 0.535f
     drawCircle(Brush.linearGradient(listOf(grey(0.74f), grey(0.62f), grey(0.55f)), start = capC - Offset(capR, capR), end = capC + Offset(capR, capR)), capR, capC)
     drawArc(Color.White.copy(alpha = if (pressed) 0.25f else 0.55f), 190f, 90f, false, topLeft = capC - Offset(capR * 0.96f, capR * 0.96f), size = Size(capR * 1.92f, capR * 1.92f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
     drawArc(Color.Black.copy(alpha = 0.35f), 10f, 120f, false, topLeft = capC - Offset(capR * 0.97f, capR * 0.97f), size = Size(capR * 1.94f, capR * 1.94f), style = Stroke(r * 0.04f, cap = StrokeCap.Round))
