@@ -19,7 +19,7 @@ W=${SIZE%x*}; H=${SIZE#*x}
 NAVY=$((H - H * 7 / 100))
 shot 01-pedal
 # turn a knob: drag DRIVE upwards
-adb shell input swipe $((W * 18 / 100)) $((H * 40 / 100)) $((W * 18 / 100)) $((H * 30 / 100)) 400
+adb shell input swipe $((W * 16 / 100)) $((H * 35 / 100)) $((W * 16 / 100)) $((H * 27 / 100)) 600
 sleep 1
 shot 02-pedal-drive-turned
 for k in 1 2 3; do adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W / 2)) $((H * 53 / 100)) 1500; sleep 2; done
