@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 
 private const val APP = "Iridium Control"
 private const val REPO = "https://github.com/jonsolberg/strymoniridiumcontrol"
-private const val SITE = "https://jonsolberg.se:8080/"
+private const val SITE = "https://jonsolberg.se/"
 private const val KOFI = "https://ko-fi.com/jonsolberg"
 
 /** Help, copyright and links – the About tab. */
